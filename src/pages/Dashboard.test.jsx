@@ -163,9 +163,11 @@ describe('Dashboard Component TDD Checks', () => {
     });
 
     // This Sunday strip shows visitors as anonymous counts only
+    // KPI labels render while data is still loading, so wait for the strip's
+    // figures themselves rather than assuming they arrived with the labels.
     const sunday = screen.getByRole('region', { name: 'This Sunday' });
     expect(sunday).toHaveTextContent('Visitors');
-    expect(sunday).toHaveTextContent('2 first time · 1 returning');
+    await waitFor(() => expect(sunday).toHaveTextContent('2 first time · 1 returning'));
 
     // Bento widgets, all on one screen (no tabs)
     expect(screen.getByText('Attendance trend')).toBeInTheDocument();
