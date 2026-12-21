@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React from 'react';
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Skeleton, useTheme } from '@mui/material';
 import { ChartArea } from 'lucide-react';
@@ -29,7 +29,6 @@ const ChartTooltip = ({ active, payload, label, colors }) => {
  * Income vs expense area chart. `data`: [{ label, income, expense, tooltipLabel? }].
  */
 const FinancialChart = ({ data, loading, height = 260 }) => {
-  const id = useId().replace(/:/g, '');
   const theme = useTheme();
   const series = theme.palette.chart || FALLBACK;
   const INCOME = series[0];
@@ -52,21 +51,11 @@ const FinancialChart = ({ data, loading, height = 260 }) => {
         <div style={{ position: 'absolute', inset: 0 }}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <AreaChart data={data} margin={{ top: 12, right: 4, left: 0, bottom: 0 }}>
-            <defs>
-              <linearGradient id={`inc-${id}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={INCOME} stopOpacity={0.22} />
-                <stop offset="100%" stopColor={INCOME} stopOpacity={0} />
-              </linearGradient>
-              <linearGradient id={`exp-${id}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={EXPENSE} stopOpacity={0.12} />
-                <stop offset="100%" stopColor={EXPENSE} stopOpacity={0} />
-              </linearGradient>
-            </defs>
             <XAxis dataKey="label" axisLine={false} tickLine={false} tick={{ fill: theme.palette.text.secondary, fontSize: 12 }} dy={8} />
             <YAxis axisLine={false} tickLine={false} width={44} tick={{ fill: theme.palette.text.secondary, fontSize: 11, fontFamily: 'var(--font-figures)' }} tickFormatter={compact} />
             <Tooltip content={<ChartTooltip colors={[INCOME, EXPENSE]} />} cursor={{ stroke: theme.palette.divider, strokeDasharray: '3 3' }} />
-            <Area name="Income" type="monotone" dataKey="income" stroke={INCOME} strokeWidth={2} fill={`url(#inc-${id})`} activeDot={{ r: 4, strokeWidth: 0, fill: INCOME }} isAnimationActive={false} />
-            <Area name="Expenses" type="monotone" dataKey="expense" stroke={EXPENSE} strokeWidth={2} fill={`url(#exp-${id})`} activeDot={{ r: 4, strokeWidth: 0, fill: EXPENSE }} isAnimationActive={false} />
+            <Area name="Income" type="linear" dataKey="income" stroke={INCOME} strokeWidth={2} fill="none" activeDot={{ r: 4, strokeWidth: 0, fill: INCOME }} isAnimationActive={false} />
+            <Area name="Expenses" type="linear" dataKey="expense" stroke={EXPENSE} strokeWidth={2} fill="none" activeDot={{ r: 4, strokeWidth: 0, fill: EXPENSE }} isAnimationActive={false} />
           </AreaChart>
         </ResponsiveContainer>
         </div>

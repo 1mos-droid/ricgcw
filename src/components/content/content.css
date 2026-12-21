@@ -239,7 +239,7 @@
 @media (min-width: 961px) { .ct-doc { padding-top: 0; } }
 
 /* ---------- Calm centred state pages ---------- */
-.ct-state { min-height: 100dvh; display: grid; place-items: center; padding: 32px 20px; background: radial-gradient(80% 60% at 50% 0%, var(--color-primary-soft) 0%, var(--bg-canvas) 60%); color: var(--text-primary); }
+.ct-state { min-height: 100dvh; display: grid; place-items: center; padding: 32px 20px; background: var(--bg-shell); color: var(--text-primary); }
 .ct-state[data-under-bar='true'] { min-height: calc(100dvh - 56px); align-items: start; padding-top: 48px; }
 .ct-state[data-embedded='true'] { min-height: 70dvh; background: transparent; }
 .ct-state-card { width: 100%; max-width: 460px; display: grid; justify-items: center; gap: 14px; text-align: center; }

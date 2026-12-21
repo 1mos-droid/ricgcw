@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React from 'react';
 import { useTheme } from '@mui/material';
 import {
   ResponsiveContainer, ComposedChart, Area, Line, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -26,7 +26,6 @@ export default function TrendChart({
 }) {
   const theme = useTheme();
   const colors = getChartColors(theme.palette.mode);
-  const gradientId = useId().replace(/:/g, '');
   const colorOf = (s, index) => colors.series[s.colorIndex ?? index] || colors.series[0];
 
   return (
@@ -44,12 +43,6 @@ export default function TrendChart({
       <div style={{ width: '100%', height, minWidth: 0 }}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <ComposedChart data={data} margin={{ top: 8, right: 8, left: -12, bottom: 0 }} barCategoryGap="28%">
-            <defs>
-              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={colorOf(series[0], 0)} stopOpacity={0.24} />
-                <stop offset="100%" stopColor={colorOf(series[0], 0)} stopOpacity={0} />
-              </linearGradient>
-            </defs>
             <CartesianGrid vertical={false} stroke={colors.grid} />
             <XAxis
               dataKey={xKey}
@@ -82,7 +75,7 @@ export default function TrendChart({
                     key={s.key}
                     dataKey={s.key}
                     name={s.name}
-                    type="monotone"
+                    type="linear"
                     stroke={color}
                     strokeWidth={2}
                     dot={false}
@@ -96,10 +89,10 @@ export default function TrendChart({
                   key={s.key}
                   dataKey={s.key}
                   name={s.name}
-                  type="monotone"
+                  type="linear"
                   stroke={color}
                   strokeWidth={2}
-                  fill={index === 0 ? `url(#${gradientId})` : 'transparent'}
+                  fill="none"
                   activeDot={{ r: 4, strokeWidth: 2, stroke: colors.surface }}
                   isAnimationActive={false}
                 />

@@ -113,9 +113,7 @@
   padding: 20px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
-  background:
-    radial-gradient(120% 140% at 100% 0%, color-mix(in srgb, var(--color-primary) 16%, transparent) 0%, transparent 60%),
-    var(--bg-canvas);
+  background: var(--bg-canvas);
 }
 .ev-next-label {
   display: inline-flex; align-items: center; gap: 6px;

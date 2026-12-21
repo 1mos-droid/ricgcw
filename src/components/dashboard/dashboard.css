@@ -182,7 +182,7 @@
 
 /* ---------- Member home ---------- */
 .db-member-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 20px 24px; border-radius: var(--radius-md); border: 1px solid var(--border-color); background: var(--bg-canvas); position: relative; overflow: hidden; }
-.db-member-hero::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: linear-gradient(180deg, var(--color-primary), var(--color-gold)); }
+.db-member-hero::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--color-primary); }
 .db-member-total { font-family: var(--font-figures); font-size: 36px; font-weight: 600; letter-spacing: -0.03em; color: var(--text-primary); line-height: 1.05; font-variant-numeric: tabular-nums; }
 .db-member-total-label { font-size: 13px; color: var(--text-secondary); }
 @media (max-width: 599.95px) {
