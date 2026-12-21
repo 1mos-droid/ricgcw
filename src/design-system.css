@@ -16,8 +16,6 @@
 .auth-visual-shade {
   position: absolute; inset: 0; z-index: -1;
   background:
-    radial-gradient(120% 80% at 0% 100%, rgba(91, 75, 219, 0.85) 0%, rgba(91, 75, 219, 0) 60%),
-    radial-gradient(60% 50% at 100% 0%, rgba(242, 179, 61, 0.35) 0%, rgba(242, 179, 61, 0) 70%),
     linear-gradient(180deg, rgba(11, 10, 26, 0.55) 0%, rgba(11, 10, 26, 0.85) 100%);
 }
 .auth-visual-top, .auth-visual-bottom, .auth-panel-top, .auth-footer, .auth-footer > div { display: flex; align-items: center; justify-content: space-between; gap: 20px; }

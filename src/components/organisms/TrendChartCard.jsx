@@ -1,4 +1,4 @@
-import React, { useId } from 'react';
+import React from 'react';
 import { MenuItem, Select, useTheme } from '@mui/material';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from 'recharts';
 import Section from '../page/Section';
@@ -33,7 +33,6 @@ const TrendChartCard = ({
   ],
 }) => {
   const theme = useTheme();
-  const gradientId = useId();
   const color = theme.palette.primary.main;
   const tick = { fill: theme.palette.text.disabled, fontSize: 11.5, fontFamily: 'var(--font-figures)' };
 
@@ -50,16 +49,10 @@ const TrendChartCard = ({
       <div style={{ flex: 1, minHeight: 240, width: '100%', minWidth: 0 }}>
         <ResponsiveContainer width="100%" height="100%" minWidth={0}>
           <AreaChart data={data} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
-            <defs>
-              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor={color} stopOpacity={0.24} />
-                <stop offset="100%" stopColor={color} stopOpacity={0} />
-              </linearGradient>
-            </defs>
             <XAxis dataKey={xKey} axisLine={false} tickLine={false} tick={tick} dy={8} />
             <YAxis axisLine={false} tickLine={false} tick={tick} width={44} />
             <Tooltip content={<ChartTooltip />} cursor={{ stroke: theme.palette.divider, strokeWidth: 1 }} />
-            <Area type="monotone" dataKey={dataKey} stroke={color} strokeWidth={2} fill={`url(#${gradientId})`} activeDot={{ r: 4, strokeWidth: 2, stroke: theme.palette.background.paper }} />
+            <Area type="linear" dataKey={dataKey} stroke={color} strokeWidth={2} fill="none" activeDot={{ r: 4, strokeWidth: 2, stroke: theme.palette.background.paper }} />
           </AreaChart>
         </ResponsiveContainer>
       </div>

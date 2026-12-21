@@ -2,14 +2,13 @@ import React from 'react';
 import './auth.css';
 
 /**
- * Royal gradient-mesh brand panel for the sign-in screen. Pure CSS artwork
- * over the existing worship photo; collapses to a compact header on phones.
+ * Brand panel for the sign-in screen: the church interior photo with a
+ * neutral fade for legible copy. Collapses to a compact header on phones.
  */
 export default function AuthBrandPanel() {
   return (
     <aside className="auth2-brand" aria-label="Rhema Inner Court Gospel Church">
       <div className="auth2-photo" aria-hidden="true" />
-      <div className="auth2-mesh" aria-hidden="true" />
       <div className="auth2-mark">
         <img src="/ricgcw.png" alt="" width="40" height="40" />
         <span>RICGCW<small>Church workspace</small></span>

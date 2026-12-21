@@ -23,41 +23,22 @@
   justify-content: space-between;
   gap: 32px;
   color: #fff;
-  background: linear-gradient(155deg, var(--royal) 0%, color-mix(in srgb, var(--royal) 45%, #08061a) 100%);
+  background: #121214;
 }
+/* The real church interior, in its own colour. A neutral fade at the foot
+   keeps the copy legible; no tinted veils or colour blobs. */
 .auth2-photo {
   position: absolute;
   inset: 0;
-  z-index: -3;
-  background: url('/community-worship.jpg') center / cover no-repeat;
-  opacity: 0.32;
-  mix-blend-mode: luminosity;
-  filter: saturate(0) contrast(1.05);
-}
-.auth2-mesh {
-  position: absolute;
-  inset: -20%;
   z-index: -2;
-  background:
-    radial-gradient(38% 34% at 18% 16%, color-mix(in srgb, var(--gold) 34%, transparent) 0%, transparent 70%),
-    radial-gradient(44% 40% at 88% 12%, color-mix(in srgb, #8b7dff 80%, transparent) 0%, transparent 70%),
-    radial-gradient(50% 46% at 78% 92%, color-mix(in srgb, #14b8a6 18%, transparent) 0%, transparent 70%),
-    radial-gradient(60% 52% at 10% 96%, color-mix(in srgb, var(--royal) 90%, #000) 0%, transparent 70%);
-  filter: blur(8px);
-  animation: auth2-drift 28s ease-in-out infinite alternate;
+  background: url('/community-worship.jpg') center / cover no-repeat;
 }
 .auth2-brand::after {
-  /* Royal veil keeps the photo calm and the text readable. */
   content: '';
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--royal) 30%, transparent) 0%, color-mix(in srgb, var(--royal) 55%, #07051a) 100%);
-  opacity: 0.75;
-}
-@keyframes auth2-drift {
-  0% { transform: translate3d(0, 0, 0) scale(1); }
-  100% { transform: translate3d(-4%, 3%, 0) scale(1.08); }
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0.1) 30%, rgba(0, 0, 0, 0.1) 45%, rgba(0, 0, 0, 0.72) 100%);
 }
 
 .auth2-mark { display: inline-flex; align-items: center; gap: 12px; font-weight: 600; font-size: 15px; letter-spacing: -0.01em; }
@@ -87,7 +68,7 @@
   border: 1px solid rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(8px);
 }
-.auth2-kicker i { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 30%, transparent); }
+.auth2-kicker i { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
 .auth2-name {
   margin: 0;
   font-size: clamp(34px, 3.6vw, 48px);
@@ -173,5 +154,4 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth2-mesh { animation: none; }
 }
