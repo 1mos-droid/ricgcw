@@ -1,83 +1,111 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import {
-  Dialog,
-  DialogContent,
-  TextField,
-  List,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Typography,
-  Box,
-  Divider,
-  InputAdornment,
-  useTheme,
-} from '@mui/material';
-import SearchIcon from '@mui/icons-material/Search';
-import DashboardIcon from '@mui/icons-material/Dashboard';
-import PeopleIcon from '@mui/icons-material/People';
-import EventNoteIcon from '@mui/icons-material/EventNote';
-import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
-import EventIcon from '@mui/icons-material/Event';
-import DescriptionIcon from '@mui/icons-material/Description';
-import SupervisedUserCircleIcon from '@mui/icons-material/SupervisedUserCircle';
-import ImageIcon from '@mui/icons-material/Image';
-import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
-import HelpCenterIcon from '@mui/icons-material/HelpCenter';
-import SettingsIcon from '@mui/icons-material/Settings';
-import MenuBookIcon from '@mui/icons-material/MenuBook';
-import BarChartIcon from '@mui/icons-material/BarChart';
-import TerminalIcon from '@mui/icons-material/Terminal';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Dialog } from '@mui/material';
+import { Search, CornerDownLeft, User, ArrowUpDown } from 'lucide-react';
+import { NAV_ITEMS } from './layout/navConfig';
+import UserAvatar from './atoms/UserAvatar';
 
-const NAVIGATION_ITEMS = [
-  { text: 'Dashboard', icon: <DashboardIcon />, path: '/' },
-  { text: 'Members', icon: <PeopleIcon />, path: '/members' },
-  { text: 'Attendance', icon: <EventNoteIcon />, path: '/attendance' },
-  { text: 'Financials', icon: <AccountBalanceWalletIcon />, path: '/financials' },
-  { text: 'Events', icon: <EventIcon />, path: '/events' },
-  { text: 'Bible Studies', icon: <MenuBookIcon />, path: '/bible-studies' },
-  { text: 'Live Bible', icon: <MenuBookIcon />, path: '/live-bible' },
-  { text: 'Gallery', icon: <ImageIcon />, path: '/gallery' },
-  { text: 'Reports', icon: <DescriptionIcon />, path: '/reports' },
-  { text: 'Graph', icon: <BarChartIcon />, path: '/graph' },
-  { text: 'Users', icon: <SupervisedUserCircleIcon />, path: '/user-management' },
-  { text: 'Quick Switch', icon: <SwapHorizIcon />, path: '/quick-switch' },
-  { text: 'Developer', icon: <TerminalIcon />, path: '/developer' },
-  { text: 'Settings', icon: <SettingsIcon />, path: '/settings' },
-  { text: 'Help', icon: <HelpCenterIcon />, path: '/help' },
-];
+const MAX_MEMBERS = 8;
 
-const CommandPalette = ({ open, onClose, members = [], onNavigate, onSelectMember }) => {
-  const theme = useTheme();
+/**
+ * Ctrl/Cmd+K spotlight: jump to a page or open a member profile.
+ * `navItems` defaults to every page; TopAppBar passes the role-filtered list.
+ */
+const CommandPalette = ({ open, onClose, members = [], navItems = NAV_ITEMS, onNavigate, onSelectMember }) => {
   const [query, setQuery] = useState('');
+  const [active, setActive] = useState(0);
+  const listRef = useRef(null);
 
-  // Reset query when palette opens/closes
+  // Reset query when palette opens
   useEffect(() => {
     if (open) {
       setQuery('');
+      setActive(0);
     }
   }, [open]);
 
-
+  const needle = query.trim().toLowerCase();
 
   const filteredNavs = useMemo(() => {
-    if (!query) return NAVIGATION_ITEMS;
-    return NAVIGATION_ITEMS.filter((item) =>
-      item.text.toLowerCase().includes(query.toLowerCase())
-    );
-  }, [query]);
+    if (!needle) return navItems;
+    return navItems.filter((item) => item.text.toLowerCase().includes(needle));
+  }, [needle, navItems]);
 
   const filteredMembers = useMemo(() => {
-    if (!query) return [];
+    if (!needle) return [];
     return members.filter(
       (m) =>
-        m.name?.toLowerCase().includes(query.toLowerCase()) ||
-        m.email?.toLowerCase().includes(query.toLowerCase()) ||
-        m.branch?.toLowerCase().includes(query.toLowerCase())
-    );
-  }, [query, members]);
+        m.name?.toLowerCase().includes(needle) ||
+        m.email?.toLowerCase().includes(needle) ||
+        m.branch?.toLowerCase().includes(needle)
+    ).slice(0, MAX_MEMBERS);
+  }, [needle, members]);
+
+  const results = useMemo(() => [
+    ...filteredNavs.map((item) => ({ type: 'nav', key: `nav-${item.path}`, item })),
+    ...filteredMembers.map((member) => ({ type: 'member', key: `member-${member.id}`, member })),
+  ], [filteredNavs, filteredMembers]);
+
+  const activeIndex = Math.min(active, Math.max(results.length - 1, 0));
+
+  useEffect(() => {
+    listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeIndex]);
 
   if (!open) return null;
+
+  const choose = (result) => {
+    if (!result) return;
+    if (result.type === 'nav') onNavigate(result.item.path);
+    else onSelectMember(result.member);
+    onClose();
+  };
+
+  const handleKeyDown = (event) => {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActive((index) => Math.min(index + 1, results.length - 1));
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActive((index) => Math.max(index - 1, 0));
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      choose(results[activeIndex]);
+    }
+  };
+
+  const renderRow = (result, index) => {
+    const isActive = index === activeIndex;
+    const common = {
+      key: result.key,
+      id: `cmdk-${result.key}`,
+      role: 'option',
+      'aria-selected': isActive,
+      'data-active': isActive,
+      className: 'cmdk-item',
+      onMouseMove: () => setActive(index),
+      onClick: () => choose(result),
+    };
+    if (result.type === 'nav') {
+      return (
+        <li {...common}>
+          <span className="cmdk-icon">{result.item.icon}</span>
+          <span className="cmdk-label">{`Go to ${result.item.text}`}</span>
+          {isActive && <CornerDownLeft size={14} className="cmdk-enter" aria-hidden="true" />}
+        </li>
+      );
+    }
+    const { member } = result;
+    return (
+      <li {...common}>
+        <UserAvatar name={member.name || member.email || ''} size={24} />
+        <span className="cmdk-label">
+          {member.name}
+          <small>{[member.branch, member.email].filter(Boolean).join(' · ')}</small>
+        </span>
+        {isActive && <CornerDownLeft size={14} className="cmdk-enter" aria-hidden="true" />}
+      </li>
+    );
+  };
 
   return (
     <Dialog
@@ -85,128 +113,56 @@ const CommandPalette = ({ open, onClose, members = [], onNavigate, onSelectMembe
       onClose={onClose}
       fullWidth
       maxWidth="sm"
-      scroll="paper"
+      sx={{ '& .MuiDialog-container': { alignItems: { xs: 'flex-end', sm: 'flex-start' } } }}
       PaperProps={{
         'data-testid': 'command-palette-backdrop',
+        className: 'cmdk',
         onClick: (e) => {
           if (e.target === e.currentTarget) {
             onClose();
           }
         },
-        sx: {
-          borderRadius: 3,
-          boxShadow: theme.shadows[24],
-          backgroundImage: 'none',
-          bgcolor: theme.palette.mode === 'light' 
-            ? 'rgba(255, 255, 255, 0.95)' 
-            : 'rgba(30, 30, 30, 0.95)',
-          backdropFilter: 'blur(20px)',
-          border: `1px solid ${theme.palette.divider}`,
-        },
+        sx: { mt: { sm: '12vh' }, overflow: 'hidden' },
       }}
     >
-      <DialogContent sx={{ p: 2, height: '400px', display: 'flex', flexDirection: 'column' }}>
-        <TextField
+      <div className="cmdk-search">
+        <Search size={18} strokeWidth={1.75} aria-hidden="true" />
+        <input
           autoFocus
-          fullWidth
-          variant="standard"
           placeholder="Type a command or search..."
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          InputProps={{
-            disableUnderline: true,
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon sx={{ color: 'text.secondary', mr: 1 }} />
-              </InputAdornment>
-            ),
-            sx: {
-              fontSize: '1.1rem',
-              fontWeight: 600,
-              pb: 1.5,
-              borderBottom: `1px solid ${theme.palette.divider}`,
-            },
-          }}
+          onChange={(e) => { setQuery(e.target.value); setActive(0); }}
+          onKeyDown={handleKeyDown}
+          aria-label="Search pages and members"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="cmdk-results"
+          aria-activedescendant={results[activeIndex] ? `cmdk-${results[activeIndex].key}` : undefined}
+          autoComplete="off"
+          spellCheck={false}
         />
+        <kbd className="kbd">Esc</kbd>
+      </div>
 
-        <Box sx={{ flexGrow: 1, overflowY: 'auto', mt: 2 }}>
-          {/* Navigation Items */}
-          {filteredNavs.length > 0 && (
-            <Box sx={{ mb: 2 }}>
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ px: 1, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.05em' }}
-              >
-                Navigation Commands
-              </Typography>
-              <List dense>
-                {filteredNavs.map((item) => (
-                  <ListItemButton
-                    key={item.text}
-                    onClick={() => {
-                      onNavigate(item.path);
-                      onClose();
-                    }}
-                    sx={{ borderRadius: 2, py: 1 }}
-                  >
-                    <ListItemIcon sx={{ minWidth: 36, color: 'text.secondary' }}>
-                      {item.icon}
-                    </ListItemIcon>
-                    <ListItemText
-                      primary={`Go to ${item.text}`}
-                      primaryTypographyProps={{ fontWeight: 700, fontSize: '0.85rem' }}
-                    />
-                  </ListItemButton>
-                ))}
-              </List>
-            </Box>
-          )}
+      <div className="cmdk-results" ref={listRef}>
+        <ul id="cmdk-results" role="listbox" aria-label="Results">
+          {filteredNavs.length > 0 && <li role="presentation" className="cmdk-group">Pages</li>}
+          {results.slice(0, filteredNavs.length).map((result, index) => renderRow(result, index))}
+          {filteredMembers.length > 0 && <li role="presentation" className="cmdk-group">Members</li>}
+          {results.slice(filteredNavs.length).map((result, index) => renderRow(result, index + filteredNavs.length))}
+        </ul>
+        {results.length === 0 && (
+          <div className="cmdk-empty">
+            <User size={20} strokeWidth={1.75} aria-hidden="true" />
+            <span>No results found for "{query}"</span>
+          </div>
+        )}
+      </div>
 
-          {/* Members search */}
-          {filteredMembers.length > 0 && (
-            <Box>
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ px: 1, fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.05em' }}
-              >
-                Members Profiles
-              </Typography>
-              <List dense>
-                {filteredMembers.map((member) => (
-                  <ListItemButton
-                    key={member.id}
-                    onClick={() => {
-                      onSelectMember(member);
-                      onClose();
-                    }}
-                    sx={{ borderRadius: 2, py: 1 }}
-                  >
-                    <ListItemIcon sx={{ minWidth: 36, color: 'primary.main' }}>
-                      <PeopleIcon />
-                    </ListItemIcon>
-                    <ListItemText
-                      primary={member.name}
-                      secondary={`${member.branch} • ${member.email}`}
-                      primaryTypographyProps={{ fontWeight: 700, fontSize: '0.85rem' }}
-                      secondaryTypographyProps={{ fontSize: '0.75rem' }}
-                    />
-                  </ListItemButton>
-                ))}
-              </List>
-            </Box>
-          )}
-
-          {filteredNavs.length === 0 && filteredMembers.length === 0 && (
-            <Box sx={{ p: 4, textAlign: 'center' }}>
-              <Typography variant="body2" color="text.secondary" fontWeight={600}>
-                No results found for "{query}"
-              </Typography>
-            </Box>
-          )}
-        </Box>
-      </DialogContent>
+      <div className="cmdk-foot" aria-hidden="true">
+        <span><ArrowUpDown size={12} /> Navigate</span>
+        <span><CornerDownLeft size={12} /> Open</span>
+      </div>
     </Dialog>
   );
 };

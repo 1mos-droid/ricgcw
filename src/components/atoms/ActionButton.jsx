@@ -1,78 +1,18 @@
 import React from 'react';
-import { Button, useTheme } from '@mui/material';
-import SlideTextButton from '../ui/kokonut/SlideTextButton';
+import { Button } from '@mui/material';
 
-const ActionButton = ({ variant = 'primary', size = 'medium', children, sx = {}, ...props }) => {
-  const theme = useTheme();
+// Legacy variant names mapped onto the themed MUI button variants.
+const VARIANTS = {
+  primary: { variant: 'contained', color: 'primary' },
+  secondary: { variant: 'outlined', color: 'primary' },
+  outline: { variant: 'outlined', color: 'primary' },
+  ghost: { variant: 'text', color: 'primary' },
+  danger: { variant: 'outlined', color: 'error' },
+};
 
-  const getVariantStyles = () => {
-    switch (variant) {
-      case 'primary':
-        return {
-          variant: 'contained',
-          color: 'primary',
-        };
-      case 'secondary':
-        return {
-          variant: 'contained',
-          color: 'secondary',
-        };
-      case 'ghost':
-        return {
-          variant: 'text',
-          sx: {
-            color: theme.palette.text.secondary,
-            '&:hover': {
-              backgroundColor: theme.palette.mode === 'light' ? 'rgba(0,0,0,0.04)' : 'rgba(255,255,255,0.04)',
-              color: theme.palette.primary.main,
-            },
-          },
-        };
-      case 'danger':
-        return {
-          variant: 'outlined',
-          color: 'error',
-          sx: {
-            borderColor: theme.palette.error.main,
-            '&:hover': {
-              backgroundColor: theme.palette.error.main,
-              color: '#FFFFFF',
-            },
-          },
-        };
-      case 'outline':
-        return {
-          variant: 'outlined',
-          color: 'primary',
-        };
-      default:
-        return {
-          variant: 'contained',
-          color: 'primary',
-        };
-    }
-  };
-
-  const { variant: muiVariant, color, sx: variantSx } = getVariantStyles();
-  const Component = variant === 'primary' || variant === 'secondary' ? SlideTextButton : Button;
-
-  return (
-    <Component
-      variant={muiVariant}
-      color={color}
-      size={size}
-      sx={{
-        fontWeight: 600,
-        textTransform: 'none',
-        borderRadius: '10px',
-        ...variantSx,
-        ...sx,
-      }}
-      {...props}
-    >
-      {children}
-    </Component>
-  );
+const ActionButton = ({ variant = 'primary', size = 'medium', children, sx, ...props }) => {
+  const mapped = VARIANTS[variant] || VARIANTS.primary;
+  return <Button variant={mapped.variant} color={mapped.color} size={size} sx={sx} {...props}>{children}</Button>;
 };
 
 export default ActionButton;

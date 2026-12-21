@@ -1,50 +1,23 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { 
-  Box, 
-  Typography, 
-  Container, 
-  Card, 
-  TextField, 
-  List, 
-  ListItem, 
-  ListItemButton, 
-  ListItemAvatar, 
-  ListItemText, 
-  Avatar, 
-  Button, 
-  CircularProgress, 
-  Stack, 
-  alpha, 
-  useTheme,
-  Paper,
-  InputAdornment,
-  Divider,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions
-} from '@mui/material';
-import { 
-  Search, 
-  CheckCircle2, 
-  User, 
-  MapPin, 
-  Calendar as CalendarIcon,
-  ArrowRight,
-  Heart
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { useSearchParams, Link as RouterLink } from 'react-router-dom';
+import { Button, CircularProgress, Skeleton } from '@mui/material';
+import { CalendarDays, ChevronRight, HeartHandshake, MapPin, Repeat2, Search, UserRoundPlus, X } from 'lucide-react';
 import { db } from '../firebase';
 import { collection, doc, getDocs, query, setDoc, updateDoc, where, arrayUnion } from 'firebase/firestore';
 import { fetchCheckInDirectory } from '../utils/checkInDirectory';
+import { recordAnonymousVisit } from '../services/attendanceService';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { format } from 'date-fns';
 import { safeParseDate } from '../utils/dateUtils';
+import PublicShell from '../components/public/PublicShell';
+import SuccessState from '../components/public/SuccessState';
+import ResponsiveDialog from '../components/page/ResponsiveDialog';
+import UserAvatar from '../components/atoms/UserAvatar';
+
+const ICON = { size: 18, strokeWidth: 1.75, 'aria-hidden': true };
 
 const SelfCheckIn = () => {
-  const theme = useTheme();
   const [searchParams] = useSearchParams();
   const { user, isAuthenticated } = useAuth();
   const { showNotification } = useWorkspace();
@@ -57,11 +30,15 @@ const SelfCheckIn = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [checkedIn, setCheckedIn] = useState(false);
+  const [checkedInName, setCheckedInName] = useState('');
   const [selectedMember, setSelectedMember] = useState(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  // Anonymous visitor path: counted, never named.
+  const [visitKind, setVisitKind] = useState(null);
+  const [visitSubmitting, setVisitSubmitting] = useState(false);
 
   useEffect(() => {
-    document.title = 'Self Check-In | RICGCW';
+    document.title = 'Check in | RICGCW';
   }, []);
 
   useEffect(() => {
@@ -69,22 +46,22 @@ const SelfCheckIn = () => {
       try {
         // Names-only roster published by staff; member records are private
         const { data } = await fetchCheckInDirectory();
-        
+
         // Filter by branch if specified and not 'All'
-        const filtered = branchParam !== 'All' 
+        const filtered = branchParam !== 'All'
           ? data.filter(m => String(m.branch).toLowerCase() === String(branchParam).toLowerCase())
           : data;
-        
+
         setMembers(filtered);
 
         // Auto check-in if logged in: a signed-in member may read the one
         // registry record that carries their own email.
         if (isAuthenticated && user?.email) {
-            const own = await getDocs(query(collection(db, "members"), where("email", "==", user.email)));
-            const matched = filtered.find(m => own.docs.some(d => d.id === m.id));
-            if (matched) {
-                handleCheckIn(matched, true);
-            }
+          const own = await getDocs(query(collection(db, "members"), where("email", "==", user.email)));
+          const matched = filtered.find(m => own.docs.some(d => d.id === m.id));
+          if (matched) {
+            handleCheckIn(matched, true);
+          }
         }
       } catch (err) {
         console.error("Fetch members error:", err);
@@ -98,7 +75,7 @@ const SelfCheckIn = () => {
 
   const filteredMembers = useMemo(() => {
     if (!searchTerm) return [];
-    return members.filter(m => 
+    return members.filter(m =>
       m.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (m.memberId && m.memberId.toLowerCase().includes(searchTerm.toLowerCase()))
     ).slice(0, 10);
@@ -109,7 +86,7 @@ const SelfCheckIn = () => {
     try {
       const recordId = `${dateParam}_${branchParam}`;
       const recordRef = doc(db, "attendance", recordId);
-      
+
       const isChild = String(member.department || '').toLowerCase().includes('child');
       const pickupTag = isChild ? Math.random().toString(36).substring(2, 8).toUpperCase() : null;
 
@@ -143,6 +120,7 @@ const SelfCheckIn = () => {
         }
       }
 
+      setCheckedInName(member.name || '');
       setCheckedIn(pickupTag || true);
       if (!isAuto) {
         showNotification(`Check-in successful for ${member.name}!`, "success");
@@ -156,160 +134,204 @@ const SelfCheckIn = () => {
     }
   };
 
-  if (loading) {
+  const handleVisit = async (kind) => {
+    const recordId = `${dateParam}_${branchParam}`;
+    // One count per phone per service, so a double tap is not two visitors.
+    const storageKey = `ricgcw_visit_${recordId}`;
+    let alreadyCounted = false;
+    try { alreadyCounted = Boolean(window.localStorage.getItem(storageKey)); } catch { /* storage blocked */ }
+    if (alreadyCounted) {
+      setVisitKind(kind);
+      return;
+    }
+    setVisitSubmitting(true);
+    const res = await recordAnonymousVisit(recordId, kind);
+    setVisitSubmitting(false);
+    if (!res.success) {
+      showNotification(res.error, "error");
+      return;
+    }
+    try { window.localStorage.setItem(storageKey, kind); } catch { /* storage blocked */ }
+    setVisitKind(kind);
+  };
+
+  let serviceDay = dateParam;
+  try { serviceDay = format(safeParseDate(dateParam), 'EEEE d MMMM'); } catch { /* keep raw */ }
+  const serviceChips = (
+    <div className="pub-chips">
+      <span className="pub-meta"><CalendarDays size={15} strokeWidth={1.75} aria-hidden />{serviceDay}</span>
+      <span className="pub-meta"><MapPin size={15} strokeWidth={1.75} aria-hidden />{branchParam === 'All' ? 'All branches' : branchParam}</span>
+    </div>
+  );
+
+  if (visitKind) {
     return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', bgcolor: theme.palette.background.default }}>
-        <Stack alignItems="center" spacing={2}>
-          <CircularProgress size={40} />
-          <Typography variant="body2" fontWeight={700} color="text.secondary">Preparing the Sanctuary...</Typography>
-        </Stack>
-      </Box>
+      <PublicShell>
+        <SuccessState
+          tone="gold"
+          icon={HeartHandshake}
+          title="Welcome, we are glad you came"
+          actions={(
+            <>
+              <Button
+                component={RouterLink}
+                to={`/welcome?visit=${visitKind === 'returning' ? 'returning' : 'first'}`}
+                variant="contained"
+                className="pub-big"
+              >
+                Leave a connect card
+              </Button>
+              <Button variant="outlined" className="pub-big" onClick={() => window.close()}>No thanks</Button>
+            </>
+          )}
+        >
+          <p>
+            You have been counted as a visitor. No name or details were taken.
+            If you would like us to get in touch, you can leave a short connect card.
+          </p>
+        </SuccessState>
+      </PublicShell>
     );
   }
 
   if (checkedIn) {
+    const firstName = String(checkedInName).trim().split(/\s+/)[0];
     return (
-      <Container maxWidth="sm" sx={{ py: 8, textAlign: 'center' }}>
-        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-          <Box sx={{ 
-            p: 6, 
-            borderRadius: '16px', 
-            bgcolor: alpha(theme.palette.success.main, 0.05),
-            border: `2px solid ${alpha(theme.palette.success.main, 0.1)}`,
-            mb: 4
-          }}>
-            <Avatar sx={{ width: 80, height: 80, bgcolor: theme.palette.success.main, mx: 'auto', mb: 3 }}>
-                <CheckCircle2 size={40} color="#fff" />
-            </Avatar>
-            <Typography variant="h4" fontWeight={900} gutterBottom>You're Checked In!</Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ fontWeight: 500, mb: typeof checkedIn === 'string' ? 3 : 0 }}>
-                Welcome to the service. We are glad to have you with us today!
-            </Typography>
-            {typeof checkedIn === 'string' && (
-                <Box sx={{ p: 3, bgcolor: '#fff', borderRadius: 4, display: 'inline-block', border: `2px dashed ${theme.palette.success.main}` }}>
-                    <Typography variant="overline" color="success.main" fontWeight={900} sx={{ letterSpacing: 2 }}>CHILD PICKUP TAG</Typography>
-                    <Typography variant="h3" fontWeight={900} sx={{ letterSpacing: 4, fontFamily: 'monospace' }}>{checkedIn}</Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1, fontWeight: 700 }}>Present this tag to pick up your child after service.</Typography>
-                </Box>
-            )}
-          </Box>
-          <Button 
-            variant="outlined" 
-            onClick={() => window.close()} // If opened from a browser, try to close
-            sx={{ borderRadius: 3, fontWeight: 700 }}
-          >
-            Finish
-          </Button>
-        </motion.div>
-      </Container>
+      <PublicShell>
+        <SuccessState
+          title={firstName ? `You're checked in, ${firstName}` : "You're checked in"}
+          actions={<Button variant="outlined" className="pub-big" onClick={() => window.close()}>Done</Button>}
+        >
+          <p>Welcome to the service. We are glad to have you with us today.</p>
+          {serviceChips}
+          {typeof checkedIn === 'string' && (
+            <div className="pub-tag">
+              <small>Child pickup tag</small>
+              <b>{checkedIn}</b>
+              <span>Show this tag to pick up your child after service.</span>
+            </div>
+          )}
+        </SuccessState>
+      </PublicShell>
     );
   }
 
   return (
-    <Container maxWidth="sm" sx={{ py: { xs: 4, md: 8 } }}>
-      <Box sx={{ mb: 6, textAlign: 'center' }}>
-        <Typography variant="overline" color="primary" fontWeight={800} letterSpacing={2}>MEMBER SELF CHECK-IN</Typography>
-        <Typography variant="h3" fontWeight={900} sx={{ letterSpacing: '-0.02em', mt: 1, mb: 2 }}>Welcome Home</Typography>
-        <Stack direction="row" spacing={2} justifyContent="center">
-            <Chip 
-                icon={<CalendarIcon size={14} />} 
-                label={format(safeParseDate(dateParam), 'MMMM dd, yyyy')} 
-                variant="outlined" 
-                sx={{ fontWeight: 700, borderRadius: 2 }}
-            />
-            <Chip 
-                icon={<MapPin size={14} />} 
-                label={branchParam} 
-                variant="outlined" 
-                sx={{ fontWeight: 700, borderRadius: 2 }}
-            />
-        </Stack>
-      </Box>
+    <PublicShell>
+      <div className="pub-intro">
+        <span className="pub-eyebrow">Self check-in</span>
+        <h1 className="pub-title">Welcome home</h1>
+        {serviceChips}
+      </div>
 
-      <Card sx={{ p: 4, borderRadius: 6, boxShadow: theme.shadows[10], border: `1px solid ${theme.palette.divider}` }}>
-        <Typography variant="h6" fontWeight={800} sx={{ mb: 3 }}>Find your name</Typography>
-        <TextField 
-            fullWidth
-            placeholder="Search by name or member ID..."
+      <section className="pub-card" aria-labelledby="find-name">
+        <h2 id="find-name" className="pub-card-title">Find your name</h2>
+        <p className="pub-card-text">Type a few letters of your name or member ID, then tap yourself.</p>
+        <div className="pub-search" role="search">
+          <Search size={22} strokeWidth={1.75} aria-hidden />
+          <label htmlFor="checkin-search" className="visually-hidden">Search by name or member ID</label>
+          <input
+            id="checkin-search"
+            type="search"
+            placeholder="Your name"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            InputProps={{
-                startAdornment: <InputAdornment position="start"><Search size={20} color={theme.palette.primary.main} /></InputAdornment>
-            }}
-            sx={{ '& .MuiOutlinedInput-root': { borderRadius: 4, bgcolor: alpha(theme.palette.background.default, 0.5) } }}
-        />
+            autoComplete="off"
+            autoCapitalize="words"
+            enterKeyHint="search"
+            disabled={loading}
+          />
+          {searchTerm && (
+            <button type="button" className="pub-search-clear" aria-label="Clear search" onClick={() => setSearchTerm('')}>
+              <X size={18} strokeWidth={2} />
+            </button>
+          )}
+        </div>
 
-        <Box sx={{ mt: 4 }}>
-            <AnimatePresence>
-                {searchTerm && filteredMembers.length === 0 ? (
-                    <Typography variant="body2" color="text.secondary" textAlign="center">No matches found. Please try another name.</Typography>
-                ) : (
-                    <List sx={{ p: 0 }}>
-                        {filteredMembers.map((m, idx) => (
-                            <motion.div 
-                                key={m.id}
-                                initial={{ opacity: 0, x: -10 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: idx * 0.05 }}
-                            >
-                                <ListItemButton 
-                                    onClick={() => {
-                                        setSelectedMember(m);
-                                        setConfirmOpen(true);
-                                    }}
-                                    sx={{ 
-                                        borderRadius: 3, 
-                                        mb: 1, 
-                                        py: 2,
-                                        bgcolor: alpha(theme.palette.primary.main, 0.02),
-                                        '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.08) }
-                                    }}
-                                >
-                                    <ListItemAvatar>
-                                        <Avatar sx={{ bgcolor: theme.palette.primary.main, color: '#fff', fontWeight: 700 }}>
-                                            {m.name.charAt(0)}
-                                        </Avatar>
-                                    </ListItemAvatar>
-                                    <ListItemText 
-                                        primary={<Typography variant="subtitle1" fontWeight={800}>{m.name}</Typography>}
-                                        secondary={m.memberId || 'Active Member'}
-                                    />
-                                    <ArrowRight size={20} color={theme.palette.primary.main} />
-                                </ListItemButton>
-                            </motion.div>
-                        ))}
-                    </List>
-                )}
-            </AnimatePresence>
-        </Box>
-      </Card>
+        {loading ? (
+          <div className="pub-results" aria-busy="true">
+            <Skeleton variant="rounded" height={64} sx={{ borderRadius: '12px' }} />
+          </div>
+        ) : searchTerm && filteredMembers.length === 0 ? (
+          <p className="pub-hint">No matches found. Try another spelling, or ask an usher to help.</p>
+        ) : filteredMembers.length > 0 ? (
+          <ul className="pub-results" aria-label="Matching members">
+            {filteredMembers.map((m) => (
+              <li key={m.id}>
+                <button
+                  type="button"
+                  className="pub-result"
+                  onClick={() => {
+                    setSelectedMember(m);
+                    setConfirmOpen(true);
+                  }}
+                >
+                  <UserAvatar name={m.name} size={44} />
+                  <span className="pub-result-text">
+                    <strong>{m.name}</strong>
+                    <span>{m.memberId || 'Member'}</span>
+                  </span>
+                  <ChevronRight {...ICON} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
 
-      <Box sx={{ mt: 6, textAlign: 'center', opacity: 0.6 }}>
-        <Stack direction="row" spacing={1} justifyContent="center" alignItems="center">
-            <Heart size={16} fill={theme.palette.error.main} color={theme.palette.error.main} />
-            <Typography variant="caption" fontWeight={700}>Rhema Inner Court Gospel Church</Typography>
-        </Stack>
-      </Box>
+      <section className="pub-card" aria-labelledby="visiting-today">
+        <h2 id="visiting-today" className="pub-card-title">I am visiting today</h2>
+        <p className="pub-card-text">Not a member? Tap one so we can count you in. We do not ask for your name.</p>
+        <div className="pub-actions">
+          <button type="button" className="pub-choice" disabled={visitSubmitting} onClick={() => handleVisit('firstTime')}>
+            <span className="pub-choice-icon"><UserRoundPlus {...ICON} /></span>
+            <span className="pub-choice-text">
+              <strong>First time here</strong>
+              <span>Welcome! This is my first visit</span>
+            </span>
+            <ChevronRight {...ICON} />
+          </button>
+          <button type="button" className="pub-choice" disabled={visitSubmitting} onClick={() => handleVisit('returning')}>
+            <span className="pub-choice-icon"><Repeat2 {...ICON} /></span>
+            <span className="pub-choice-text">
+              <strong>I have been before</strong>
+              <span>Visiting again, not a member</span>
+            </span>
+            <ChevronRight {...ICON} />
+          </button>
+        </div>
+      </section>
 
-      {/* Confirmation Dialog */}
-      <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} PaperProps={{ sx: { borderRadius: 4, p: 2 } }}>
-        <DialogTitle sx={{ fontWeight: 800 }}>Confirm Check-in</DialogTitle>
-        <DialogContent>
-            <Typography>Are you checking in as <strong>{selectedMember?.name}</strong>?</Typography>
-        </DialogContent>
-        <DialogActions sx={{ p: 3 }}>
-            <Button onClick={() => setConfirmOpen(false)} sx={{ fontWeight: 700 }}>Cancel</Button>
-            <Button 
-                variant="contained" 
-                onClick={() => handleCheckIn(selectedMember)} 
-                disabled={submitting}
-                sx={{ borderRadius: 2, fontWeight: 800, px: 4 }}
+      <ResponsiveDialog
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        title="Is this you?"
+        description="We will mark you present for today's service."
+        actions={(
+          <>
+            <Button variant="outlined" onClick={() => setConfirmOpen(false)} className="pub-big">Cancel</Button>
+            <Button
+              variant="contained"
+              className="pub-big"
+              onClick={() => handleCheckIn(selectedMember)}
+              disabled={submitting}
             >
-                {submitting ? <CircularProgress size={20} color="inherit" /> : 'Confirm'}
+              {submitting ? <CircularProgress size={20} color="inherit" /> : 'Check me in'}
             </Button>
-        </DialogActions>
-      </Dialog>
-    </Container>
+          </>
+        )}
+      >
+        {selectedMember && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <UserAvatar name={selectedMember.name} size={56} />
+            <div>
+              <div style={{ fontSize: 18, fontWeight: 600 }}>{selectedMember.name}</div>
+              <div className="mono" style={{ fontSize: 13, color: 'var(--text-tertiary)' }}>{selectedMember.memberId || 'Member'}</div>
+            </div>
+          </div>
+        )}
+      </ResponsiveDialog>
+    </PublicShell>
   );
 };
 

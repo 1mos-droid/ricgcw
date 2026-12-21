@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import '../page/page.css';
 import {
   Table,
   TableBody,
@@ -13,8 +14,9 @@ import {
   Box,
   Typography,
   useTheme,
+  useMediaQuery,
 } from '@mui/material';
-import ActionButton from '../atoms/ActionButton';
+import { ChevronRight } from 'lucide-react';
 
 const MasterDataGrid = ({
   columns = [],
@@ -29,6 +31,7 @@ const MasterDataGrid = ({
   sortable = true,
 }) => {
   const theme = useTheme();
+  const isCards = useMediaQuery(theme.breakpoints.down('md'));
   const [localSelected, setLocalSelected] = useState([]);
   const activeSelected = onSelectionChange ? selected : localSelected;
   const setActiveSelected = onSelectionChange ? onSelectionChange : setLocalSelected;
@@ -96,17 +99,66 @@ const MasterDataGrid = ({
     <Box sx={{ width: '100%' }}>
       <Paper sx={{ width: '100%', mb: 2, overflow: 'hidden', boxShadow: 'none' }}>
         {(title || actions) && (
-          <Box sx={{ p: { xs: 2, sm: 3 }, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5 }}>
-            <Typography variant="h5" sx={{ fontWeight: 800, fontSize: { xs: '1.15rem', sm: '1.4rem' } }}>
+          <Box sx={{ px: { xs: 2, sm: 2.5 }, py: 1.75, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1.5, borderBottom: `1px solid ${theme.palette.divider}` }}>
+            <Typography variant="h6" component="h2">
               {title}
             </Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>{actions}</Box>
           </Box>
         )}
+        {isCards ? (
+          <ul className="pg-cards" aria-label={title || 'Records'}>
+            {(pagination ? sortedRows.slice(safePage * rowsPerPage, safePage * rowsPerPage + rowsPerPage) : sortedRows).map((row) => {
+              const [first, ...rest] = columns;
+              const isItemSelected = isSelected(row.id);
+              const open = onRowClick ? () => onRowClick(row.id) : undefined;
+              return (
+                <li key={row.id}>
+                  <div
+                    className="pg-card"
+                    data-clickable={Boolean(open)}
+                    role={open ? 'button' : undefined}
+                    tabIndex={open ? 0 : undefined}
+                    onClick={open}
+                    onKeyDown={(event) => {
+                      if (open && event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                        event.preventDefault();
+                        open();
+                      }
+                    }}
+                    style={isItemSelected ? { background: 'var(--color-primary-soft)' } : undefined}
+                  >
+                    {selectable && (
+                      <Checkbox
+                        size="small"
+                        checked={isItemSelected}
+                        onClick={(e) => { e.stopPropagation(); handleCheckboxClick(row.id); }}
+                        onChange={() => {}}
+                        inputProps={{ 'aria-label': `Select ${row.name || row.id}` }}
+                        sx={{ ml: -1, mt: -0.5 }}
+                      />
+                    )}
+                    <div className="pg-card-main">
+                      {first && <div className="pg-card-title">{first.render ? first.render(row[first.id], row) : row[first.id]}</div>}
+                      {rest.length > 0 && (
+                        <div className="pg-card-meta">
+                          {rest.map((column) => (
+                            <span key={column.id}><b>{column.label}</b>{column.render ? column.render(row[column.id], row) : row[column.id]}</span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    {open && <ChevronRight className="pg-card-chevron" size={18} strokeWidth={1.75} aria-hidden="true" />}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
         <TableContainer sx={{ width: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-          <Table sx={{ minWidth: 650 }} aria-label={title || 'Records'} size="medium">
+          <Table aria-label={title || 'Records'} size="medium">
             <TableHead>
-              <TableRow sx={{ backgroundColor: theme.palette.mode === 'light' ? 'rgba(0,0,0,0.01)' : 'rgba(255,255,255,0.01)' }}>
+              <TableRow>
                 {selectable && (
                   <TableCell padding="checkbox">
                     <Checkbox
@@ -124,7 +176,6 @@ const MasterDataGrid = ({
                     align={column.align || 'left'}
                     padding={column.disablePadding ? 'none' : 'normal'}
                     sortDirection={orderBy === column.id ? order : false}
-                    sx={{ fontWeight: 600, color: 'text.secondary', fontSize: '0.75rem' }}
                   >
                     {sortable ? <TableSortLabel
                       active={orderBy === column.id}
@@ -158,15 +209,7 @@ const MasterDataGrid = ({
                       }}
                       key={row.id}
                       selected={isItemSelected}
-                      sx={{ 
-                        cursor: 'pointer',
-                        '&.Mui-selected': {
-                          backgroundColor: theme.palette.mode === 'light' ? 'rgba(16, 52, 166, 0.04)' : 'rgba(212, 175, 55, 0.05)',
-                        },
-                        '&:hover': {
-                           backgroundColor: theme.palette.mode === 'light' ? 'rgba(0,0,0,0.02) !important' : 'rgba(255,255,255,0.02) !important',
-                        }
-                      }}
+                      sx={{ cursor: onRowClick ? 'pointer' : 'default' }}
                     >
                       {selectable && (
                         <TableCell 
@@ -190,7 +233,6 @@ const MasterDataGrid = ({
                           <TableCell 
                             key={column.id} 
                             align={column.align || 'left'}
-                            sx={{ fontWeight: 600, color: 'text.primary' }}
                           >
                             {column.render ? column.render(value, row) : value}
                           </TableCell>
@@ -202,6 +244,7 @@ const MasterDataGrid = ({
             </TableBody>
           </Table>
         </TableContainer>
+        )}
         {pagination && <TablePagination
           rowsPerPageOptions={[5, 10, 25]}
           component="div"
@@ -210,13 +253,6 @@ const MasterDataGrid = ({
           page={safePage}
           onPageChange={handleChangePage}
           onRowsPerPageChange={handleChangeRowsPerPage}
-          sx={{
-            borderTop: `1px solid ${theme.palette.divider}`,
-            '.MuiTablePagination-selectLabel, .MuiTablePagination-displayedRows': {
-              fontWeight: 700,
-              fontSize: '0.8rem',
-            }
-          }}
         />}
       </Paper>
     </Box>

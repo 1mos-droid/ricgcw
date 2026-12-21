@@ -65,6 +65,8 @@ vi.mock('../firebase', () => ({
 vi.mock('recharts', () => ({
   ResponsiveContainer: ({ children }) => <div className="responsive-container">{children}</div>,
   AreaChart: ({ children }) => <div className="area-chart">{children}</div>,
+  ComposedChart: ({ children }) => <div className="composed-chart">{children}</div>,
+  Line: () => <div className="line" />,
   Area: () => <div className="area" />,
   CartesianGrid: () => <div className="cartesian-grid" />,
   XAxis: () => <div className="x-axis" />,

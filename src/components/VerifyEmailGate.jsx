@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Alert, Box, Button, Container, Stack, Typography } from '@mui/material';
+import { Alert, Button, CircularProgress } from '@mui/material';
 import { MailCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import StatePage from './content/StatePage';
 
 /**
  * Shown to accounts that hold a staff role which is not active yet because the
@@ -37,24 +38,26 @@ const VerifyEmailGate = () => {
   });
 
   return (
-    <Container maxWidth="sm" sx={{ py: { xs: 6, md: 10 } }}>
-      <Stack spacing={3} alignItems="flex-start">
-        <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: 'primary.main', color: 'primary.contrastText', display: 'inline-flex' }}>
-          <MailCheck size={28} />
-        </Box>
-        <Typography component="h1" variant="h4" fontWeight={800}>Verify your email to continue</Typography>
-        <Typography color="text.secondary">
-          Your account ({user?.email}) has staff access, and we need to confirm the email address belongs to you
-          before unlocking it. Open the verification link we emailed you, then return here.
-        </Typography>
-        {notice && <Alert severity={notice.severity} sx={{ width: '100%' }}>{notice.text}</Alert>}
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ width: '100%' }}>
-          <Button variant="contained" size="large" disabled={busy} onClick={handleContinue}>I have verified my email</Button>
-          <Button variant="outlined" size="large" disabled={busy} onClick={handleResend}>Resend link</Button>
-          <Button size="large" disabled={busy} onClick={logout}>Sign out</Button>
-        </Stack>
-      </Stack>
-    </Container>
+    <StatePage
+      embedded
+      icon={MailCheck}
+      title="Verify your email to continue"
+      actions={(
+        <>
+          <Button variant="contained" disabled={busy} onClick={handleContinue} startIcon={busy ? <CircularProgress size={16} color="inherit" /> : null}>
+            I have verified my email
+          </Button>
+          <Button variant="outlined" disabled={busy} onClick={handleResend}>Resend link</Button>
+        </>
+      )}
+      footer={<Button size="small" disabled={busy} onClick={logout}>Sign out</Button>}
+    >
+      <p className="ct-state-text">
+        Your account <strong className="mono">{user?.email}</strong> has staff access. Before we unlock it, please confirm the
+        address is yours: open the link we emailed you, then come back here.
+      </p>
+      {notice && <Alert severity={notice.severity} sx={{ width: '100%', textAlign: 'left' }}>{notice.text}</Alert>}
+    </StatePage>
   );
 };
 

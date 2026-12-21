@@ -1,366 +1,219 @@
-import React, { useState, useEffect } from 'react';
-import { motion } from 'motion/react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { format } from 'date-fns';
-import { useWorkspace } from '../context/WorkspaceContext';
-import { 
-  Box, 
-  Typography, 
-  Grid, 
-  Card, 
-  Button, 
-  TextField, 
-  InputAdornment, 
-  Avatar, 
-  Chip, 
-  IconButton, 
-  useTheme, 
-  Divider,
-  Menu,
-  MenuItem,
-  Skeleton,
-  alpha,
-  Stack,
-  Container,
-  Tooltip
-} from '@mui/material';
-import { 
-  Shield, 
-  Search, 
-  UserPlus, 
-  MoreVertical, 
-  Mail,
-  Fingerprint,
-  Calendar,
-  CheckCircle2,
-  XCircle,
-  Tag,
-  RefreshCw
-} from 'lucide-react';
-import NewUserDialog from '../components/NewUserDialog';
-
+import { Button, Divider, IconButton, ListItemIcon, Menu, MenuItem, useMediaQuery, useTheme } from '@mui/material';
+import { MoreHorizontal, ShieldCheck, ShieldOff, UserPlus, UserX } from 'lucide-react';
+import { collection, deleteDoc, doc, getDocs, updateDoc } from 'firebase/firestore';
 import { db } from '../firebase';
-import { collection, getDocs, deleteDoc, doc, updateDoc } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
+import { useWorkspace } from '../context/WorkspaceContext';
+import NewUserDialog from '../components/NewUserDialog';
+import PageHeader from '../components/page/PageHeader';
+import Section from '../components/page/Section';
+import Toolbar from '../components/page/Toolbar';
+import DataList from '../components/page/DataList';
+import EmptyState from '../components/page/EmptyState';
+import StatusChip from '../components/page/StatusChip';
+import UserAvatar from '../components/atoms/UserAvatar';
+import PendingApprovals from '../components/users/PendingApprovals';
+import RolePermissions from '../components/users/RolePermissions';
+import RoleChip from '../components/users/RoleChip';
+import UsersMobileList from '../components/users/UsersMobileList';
+import { getAccountState } from '../components/users/usersMeta';
+import '../components/users/users.css';
+
+const ICON = { size: 18, strokeWidth: 1.75 };
+
+const formatDate = (value) => {
+  if (!value || value === 'Never') return '—';
+  try {
+    return format(new Date(value), 'd MMM yyyy');
+  } catch {
+    return '—';
+  }
+};
 
 const UserManagement = () => {
   const theme = useTheme();
+  const isCompact = useMediaQuery(theme.breakpoints.down('md'));
   const { showNotification, showConfirmation } = useWorkspace();
   const { user: currentUser } = useAuth();
   const canGrantAdmin = currentUser?.role === 'admin' || currentUser?.role === 'developer';
-  
-  // --- STATE ---
+
   const [searchTerm, setSearchTerm] = useState('');
   const [loading, setLoading] = useState(true);
   const [users, setUsers] = useState([]);
-  const [anchorEl, setAnchorEl] = useState(null);
-  const [selectedUser, setSelectedUser] = useState(null);
+  const [menu, setMenu] = useState({ anchor: null, user: null });
+  const [busyId, setBusyId] = useState(null);
   const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
 
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
-      const querySnapshot = await getDocs(collection(db, "users"));
-      const usersData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      setUsers(usersData || []);
+      const snapshot = await getDocs(collection(db, 'users'));
+      setUsers(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
     } catch (err) {
-      console.error("User Fetch Error:", err);
-      showNotification("Failed to load users.", "error");
+      console.error('User Fetch Error:', err);
+      showNotification('Failed to load users.', 'error');
     } finally {
       setLoading(false);
     }
-  };
+  }, [showNotification]);
 
-  useEffect(() => {
-    document.title = 'User Management | RICGCW';
-  }, []);
+  useEffect(() => { document.title = 'Users and roles | RICGCW'; }, []);
+  useEffect(() => { fetchUsers(); }, [fetchUsers]);
 
-  useEffect(() => {
-    fetchUsers();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const handleMenuClick = (event, user) => {
-    setAnchorEl(event.currentTarget);
-    setSelectedUser(user);
-  };
-
-  const handleMenuClose = () => {
-    setAnchorEl(null);
-    setSelectedUser(null);
-  };
+  const closeMenu = () => setMenu({ anchor: null, user: null });
 
   const onUserAdded = (newUser) => {
-    setUsers(prev => [newUser, ...prev]);
-    showNotification("System access granted successfully!", "success");
+    setUsers((prev) => [newUser, ...prev]);
+    showNotification('System access granted successfully!', 'success');
   };
 
   // Grants or removes staff access. Self-registered accounts arrive as
   // 'guest' with the branch they asked for in `requestedBranch`.
-  const handleSetRole = async (role) => {
-    if (!selectedUser) return;
-    const target = selectedUser;
-    handleMenuClose();
+  const applyRole = async (target, role) => {
+    setBusyId(target.id);
     try {
       const changes = { role, status: 'Active' };
       if (role !== 'guest' && target.requestedBranch && (!target.branch || target.status === 'Pending')) {
         changes.branch = target.requestedBranch;
       }
-      await updateDoc(doc(db, "users", target.id), changes);
-      setUsers(prev => prev.map(u => (u.id === target.id ? { ...u, ...changes } : u)));
-      showNotification(`${target.name || target.id} is now ${role.replace('_', ' ')}.`, "success");
+      await updateDoc(doc(db, 'users', target.id), changes);
+      setUsers((prev) => prev.map((u) => (u.id === target.id ? { ...u, ...changes } : u)));
+      showNotification(`${target.name || target.id} is now ${role.replace('_', ' ')}.`, 'success');
     } catch (err) {
-      console.error("Role Update Error:", err?.code || err?.message);
-      showNotification("Failed to update access. You may not have permission to change this account.", "error");
+      console.error('Role Update Error:', err?.code || err?.message);
+      showNotification('Failed to update access. You may not have permission to change this account.', 'error');
+    } finally {
+      setBusyId(null);
     }
   };
 
-  const handleDelete = async () => {
-    if (!selectedUser) return;
-    
+  const handleSetRole = (role) => {
+    const target = menu.user;
+    closeMenu();
+    if (target) applyRole(target, role);
+  };
+
+  // Rejecting keeps the account but leaves it without staff access.
+  const handleReject = (target) => applyRole(target, 'guest');
+
+  const handleDelete = () => {
+    const target = menu.user;
+    closeMenu();
+    if (!target) return;
     showConfirmation({
-      title: "Revoke Access",
-      message: `Permanently remove access for ${selectedUser.name}? This will only remove the user record from the system registry, not their authentication account.`,
+      title: 'Revoke access',
+      message: `Permanently remove access for ${target.name}? This will only remove the user record from the system registry, not their authentication account.`,
       onConfirm: async () => {
         try {
-          await deleteDoc(doc(db, "users", selectedUser.id));
-          showNotification("Access revoked.");
+          await deleteDoc(doc(db, 'users', target.id));
+          showNotification('Access revoked.');
           fetchUsers();
         } catch {
-          showNotification("Failed to revoke access.", "error");
+          showNotification('Failed to revoke access.', 'error');
         }
-      }
+      },
     });
-    handleMenuClose();
   };
 
-  const getRoleColor = (role) => {
-    const r = String(role || 'guest').toLowerCase();
-    if (r.includes('admin')) return theme.palette.primary.main;
-    if (r.includes('moderator')) return theme.palette.info.main;
-    if (r.includes('developer')) return theme.palette.secondary.main;
-    return theme.palette.text.secondary;
-  };
+  const filteredUsers = useMemo(() => {
+    const term = searchTerm.toLowerCase();
+    return users.filter((u) => [u.name, u.email, u.firebaseUid, u.appwriteId].some((value) => String(value || '').toLowerCase().includes(term)));
+  }, [users, searchTerm]);
+  const pending = useMemo(() => filteredUsers.filter((u) => u.status === 'Pending'), [filteredUsers]);
+  const others = useMemo(() => filteredUsers.filter((u) => u.status !== 'Pending'), [filteredUsers]);
 
-  const formatDate = (dateStr) => {
-    if (!dateStr || dateStr === 'Never') return 'N/A';
-    try {
-      return format(new Date(dateStr), 'MMM dd, yyyy');
-    } catch {
-      return 'Invalid Date';
-    }
-  };
+  const columns = [
+    {
+      key: 'name',
+      label: 'User',
+      render: (u) => (
+        <span className="um-person">
+          <UserAvatar name={u.name || u.email} size={32} />
+          <span className="um-person-text"><strong>{u.name || '(no name)'}</strong><span>{u.email || u.id}</span></span>
+        </span>
+      ),
+    },
+    { key: 'role', label: 'Role', render: (u) => <RoleChip role={u.role} /> },
+    { key: 'branch', label: 'Branch', hideBelow: 'md', render: (u) => (u.branch === 'all' ? 'All branches' : (u.branch || <span className="um-muted">—</span>)) },
+    {
+      key: 'status',
+      label: 'Status',
+      render: (u) => { const state = getAccountState(u); return <StatusChip tone={state.tone} label={state.label} />; },
+    },
+    {
+      key: 'labels',
+      label: 'Labels',
+      hideBelow: 'lg',
+      mobile: 'hidden',
+      render: (u) => (u.labels?.length ? <span className="um-labels">{u.labels.map((label) => <StatusChip key={label} tone="neutral" dot={false} label={label} />)}</span> : <span className="um-muted">—</span>),
+    },
+    {
+      key: 'access',
+      label: 'Last access',
+      hideBelow: 'lg',
+      render: (u) => (getAccountState(u).isLinked ? (u.accessedAt ? formatDate(u.accessedAt) : 'Recent') : formatDate(u.lastActive)),
+    },
+  ];
 
-  const containerVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
-  };
-
-  const filteredUsers = users.filter(u => 
-    (u.name || '').toLowerCase().includes(searchTerm.toLowerCase()) || 
-    (u.email || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (u.firebaseUid || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (u.appwriteId || '').toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const emptyUsers = <EmptyState compact icon={UserX} title={searchTerm ? 'No users match your search' : 'No other accounts yet'} description={searchTerm ? 'Try a different name or email.' : 'Accounts you grant access to will appear here.'} />;
 
   return (
-    <Box component={motion.div} variants={containerVariants} initial="hidden" animate="visible" sx={{ pb: 8 }}>
-      
-      {/* --- HERO HEADER --- */}
-      <Box sx={{ 
-        py: { xs: 4, md: 6 }, 
-        mb: 6, 
-        textAlign: 'center',
-        position: 'relative',
-        borderRadius: 2,
-        background: theme.palette.mode === 'light' 
-           ? `linear-gradient(180deg, ${alpha(theme.palette.primary.main, 0.05)} 0%, ${alpha(theme.palette.background.default, 0)} 100%)`
-           : alpha(theme.palette.primary.main, 0.05),
-      }}>
-        <Container maxWidth="md" sx={{ position: 'relative', zIndex: 2 }}>
-            <Chip icon={<Shield size={14} />} label="Security & Governance" size="small" sx={{ mb: 2, fontWeight: 700, bgcolor: theme.palette.background.paper }} />
-            <Typography variant="h2" sx={{ fontWeight: 800, letterSpacing: '-0.03em', mb: 1 }}>
-                System Access
-            </Typography>
-            <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 500, mx: 'auto' }}>
-                Manage administrative privileges and monitor Appwrite authentication status.
-            </Typography>
-        </Container>
-      </Box>
-
-      {/* --- ACTION BAR --- */}
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 5 }} justifyContent="space-between" alignItems="center">
-        <TextField
-            placeholder="Search by name, email or Appwrite ID..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            sx={{ width: { xs: '100%', md: 400 }, '& .MuiOutlinedInput-root': { borderRadius: 1, bgcolor: alpha(theme.palette.background.paper, 0.8) } }}
-            InputProps={{ startAdornment: <InputAdornment position="start"><Search size={18} /></InputAdornment> }}
-        />
-        <Button variant="contained" startIcon={<UserPlus size={18} />} sx={{ borderRadius: 1, px: 4, fontWeight: 800 }} onClick={() => setIsNewUserDialogOpen(true)}>
-            Grant Access
-        </Button>
-      </Stack>
-
-      <Grid container spacing={3}>
-        {loading ? (
-            Array.from({ length: 3 }).map((_, i) => (
-                <Grid size={{ xs: 12, md: 4 }} key={i}>
-                    <Skeleton variant="rectangular" height={350} sx={{ borderRadius: 2 }} />
-                </Grid>
-            ))
-        ) : filteredUsers.length === 0 ? (
-            <Grid size={{ xs: 12 }}>
-                <Typography align="center" color="text.secondary" sx={{ py: 8 }}>No users matching your search.</Typography>
-            </Grid>
-        ) : (
-            filteredUsers.map((user) => {
-                const roleColor = getRoleColor(user.role);
-                const isLinked = !!(user.firebaseUid || user.appwriteId);
-                const isVerified = user.verified === true;
-                const hasActivity = user.lastActive && user.lastActive !== 'Never';
-                
-                return (
-                    <Grid size={{ xs: 12, md: 4 }} key={user.id}>
-                        <Card sx={{ 
-                            p: 3, borderRadius: 2, border: `1px solid ${theme.palette.divider}`,
-                            transition: 'all 0.3s ease',
-                            position: 'relative',
-                            bgcolor: isLinked ? 'background.paper' : alpha(theme.palette.primary.main, 0.02),
-                            '&:hover': { transform: 'translateY(-8px)', boxShadow: theme.shadows[10], borderColor: roleColor }
-                        }}>
-                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 3 }}>
-                                <Box sx={{ position: 'relative' }}>
-                                    <Avatar sx={{ 
-                                        width: 64, height: 64, 
-                                        bgcolor: isLinked ? alpha(roleColor, 0.1) : alpha(theme.palette.text.disabled, 0.1), 
-                                        color: isLinked ? roleColor : theme.palette.text.disabled, 
-                                        fontWeight: 800, fontSize: '1.5rem', borderRadius: 1.5 
-                                    }}>
-                                        {(user.name || '?').charAt(0)}
-                                    </Avatar>
-                                    {isLinked ? (
-                                        <Box sx={{ 
-                                            position: 'absolute', bottom: -4, right: -4, 
-                                            bgcolor: theme.palette.background.paper, borderRadius: '50%', p: 0.2,
-                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                            boxShadow: theme.shadows[2]
-                                        }}>
-                                            {isVerified ? (
-                                                <Tooltip title="Email Verified"><CheckCircle2 size={18} color={theme.palette.success.main} fill={alpha(theme.palette.success.main, 0.1)} /></Tooltip>
-                                            ) : (
-                                                <Tooltip title="Email Not Verified"><XCircle size={18} color={theme.palette.error.main} fill={alpha(theme.palette.error.main, 0.1)} /></Tooltip>
-                                            )}
-                                        </Box>
-                                    ) : (
-                                        <Box sx={{ 
-                                            position: 'absolute', bottom: -4, right: -4, 
-                                            bgcolor: theme.palette.background.paper, borderRadius: '50%', p: 0.2,
-                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                            boxShadow: theme.shadows[2]
-                                        }}>
-                                            <Tooltip title="Awaiting first login to sync authentication data">
-                                                <RefreshCw size={18} color={theme.palette.warning.main} />
-                                            </Tooltip>
-                                        </Box>
-                                    )}
-                                </Box>
-                                <IconButton size="small" onClick={(e) => handleMenuClick(e, user)}><MoreVertical size={20} /></IconButton>
-                            </Box>
-
-                            <Typography variant="h6" fontWeight={800} noWrap>{user.name}</Typography>
-                            
-                            <Stack spacing={0.5} sx={{ mb: 2.5 }}>
-                                <Typography variant="body2" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.8rem' }}>
-                                    <Mail size={14} /> {user.email}
-                                </Typography>
-                                <Tooltip title={isLinked ? (user.firebaseUid ? "Firebase Auth UID" : "Legacy Appwrite ID") : "This user exists in the registry but needs to log in once to link their account."}>
-                                    <Typography variant="body2" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.8rem', opacity: isLinked ? 0.7 : 0.4, cursor: 'help' }}>
-                                        <Fingerprint size={14} /> {user.firebaseUid || user.appwriteId || (hasActivity ? 'Sync Pending' : 'Account Connection Needed')}
-                                    </Typography>
-                                </Tooltip>
-                            </Stack>
-                            
-                            <Divider sx={{ mb: 2.5, borderStyle: 'dashed' }} />
-                            
-                            <Stack spacing={1.5}>
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                    <Typography variant="caption" fontWeight={800} color="text.secondary">PRIVILEGE</Typography>
-                                    <Chip label={user.role} size="small" sx={{ bgcolor: isLinked ? alpha(roleColor, 0.1) : alpha(theme.palette.text.disabled, 0.05), color: isLinked ? roleColor : theme.palette.text.disabled, fontWeight: 800, height: 22, fontSize: '0.65rem', textTransform: 'uppercase' }} />
-                                </Box>
-
-                                {isLinked && user.labels && user.labels.length > 0 && (
-                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                                        <Typography variant="caption" fontWeight={800} color="text.secondary">SYSTEM LABELS</Typography>
-                                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, justifyContent: 'flex-end', maxWidth: '70%' }}>
-                                            {user.labels.map(label => (
-                                                <Chip key={label} label={label} size="small" variant="outlined" sx={{ height: 18, fontSize: '0.6rem', fontWeight: 700 }} />
-                                            ))}
-                                        </Box>
-                                    </Box>
-                                )}
-
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                                    <Typography variant="caption" fontWeight={800} color="text.secondary">STATUS</Typography>
-                                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                        <Box sx={{ 
-                                            width: 8, height: 8, borderRadius: '50%', 
-                                            bgcolor: !isLinked ? theme.palette.warning.main : (user.status === 'Active' ? theme.palette.success.main : theme.palette.error.main) 
-                                        }} />
-                                        <Typography variant="caption" fontWeight={800}>{!isLinked ? (hasActivity ? 'Active (Unlinked)' : 'Invited') : (user.status || 'Offline')}</Typography>
-                                    </Box>
-                                </Box>
-
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                                    <Typography variant="caption" fontWeight={800} color="text.secondary">REGISTERED</Typography>
-                                    <Typography variant="caption" fontWeight={700} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                                        <Calendar size={12} /> {isLinked ? formatDate(user.registration) : (hasActivity ? 'Legacy Account' : 'Awaiting Signup')}
-                                    </Typography>
-                                </Box>
-
-                                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                                    <Typography variant="caption" fontWeight={800} color="text.secondary">LAST ACCESS</Typography>
-                                    <Typography variant="caption" fontWeight={700} color={isLinked ? 'primary.main' : 'text.disabled'}>
-                                        {isLinked ? (user.accessedAt ? formatDate(user.accessedAt) : 'Recent') : (hasActivity ? formatDate(user.lastActive) : 'Never')}
-                                    </Typography>
-                                </Box>
-                            </Stack>
-                        </Card>
-                    </Grid>
-                )
-            })
-        )}
-      </Grid>
-
-      <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
-          {selectedUser?.requestedRole && selectedUser?.status === 'Pending' && (
-            <MenuItem disabled sx={{ fontSize: '0.75rem', opacity: '1 !important' }}>
-              Requested: {String(selectedUser.requestedRole).replace('_', ' ')} · {selectedUser.requestedBranch || 'all'}
-            </MenuItem>
-          )}
-          <MenuItem onClick={() => handleSetRole('branch_admin')} disabled={selectedUser?.role === 'branch_admin'} sx={{ fontWeight: 600, gap: 1.5 }}>
-            <Shield size={16} /> Make Branch Admin
-          </MenuItem>
-          {canGrantAdmin && (
-            <MenuItem onClick={() => handleSetRole('admin')} disabled={selectedUser?.role === 'admin'} sx={{ fontWeight: 600, gap: 1.5 }}>
-              <Shield size={16} /> Make System Admin
-            </MenuItem>
-          )}
-          <MenuItem onClick={() => handleSetRole('guest')} disabled={(selectedUser?.role || 'guest') === 'guest'} sx={{ fontWeight: 600, gap: 1.5 }}>
-            <Tag size={16} /> Remove Staff Access
-          </MenuItem>
-          <Divider />
-          <MenuItem onClick={handleDelete} sx={{ fontWeight: 700, color: 'error.main', gap: 1.5 }}>
-            <XCircle size={16} /> Revoke Access
-          </MenuItem>
-      </Menu>
-
-      <NewUserDialog 
-        open={isNewUserDialogOpen} 
-        onClose={() => setIsNewUserDialogOpen(false)} 
-        onUserAdded={onUserAdded} 
+    <div style={{ paddingBottom: 48 }}>
+      <PageHeader
+        title="Users and roles"
+        description="Approve new sign-ups and decide who can manage the church."
+        meta={!loading && <StatusChip tone="neutral" dot={false} label={`${users.length} accounts`} />}
+        actions={<Button variant="contained" startIcon={<UserPlus {...ICON} />} onClick={() => setIsNewUserDialogOpen(true)}>Grant access</Button>}
       />
 
-    </Box>
+      <PendingApprovals users={pending} canGrantAdmin={canGrantAdmin} busyId={busyId} onApprove={applyRole} onReject={handleReject} />
+
+      <Toolbar search={{ value: searchTerm, onChange: setSearchTerm, placeholder: 'Search name, email or ID' }} />
+
+      <Section padding="none">
+        {isCompact ? (
+          <UsersMobileList users={others} loading={loading} empty={emptyUsers} onMenu={(event, u) => setMenu({ anchor: event.currentTarget, user: u })} />
+        ) : (
+          <DataList
+            ariaLabel="User accounts"
+            columns={columns}
+            rows={others}
+            loading={loading}
+            empty={emptyUsers}
+            rowActions={(u) => <IconButton size="small" aria-label={`Actions for ${u.name || u.id}`} onClick={(event) => setMenu({ anchor: event.currentTarget, user: u })}><MoreHorizontal {...ICON} /></IconButton>}
+          />
+        )}
+      </Section>
+
+      <div style={{ marginTop: 24 }}><RolePermissions /></div>
+
+      <Menu anchorEl={menu.anchor} open={Boolean(menu.anchor)} onClose={closeMenu}>
+        {menu.user?.requestedRole && menu.user?.status === 'Pending' && (
+          <MenuItem disabled sx={{ fontSize: '0.75rem', opacity: '1 !important' }}>
+            Requested: {String(menu.user.requestedRole).replace('_', ' ')} · {menu.user.requestedBranch || 'all'}
+          </MenuItem>
+        )}
+        <MenuItem onClick={() => handleSetRole('branch_admin')} disabled={menu.user?.role === 'branch_admin'}>
+          <ListItemIcon><ShieldCheck {...ICON} /></ListItemIcon>Make branch admin
+        </MenuItem>
+        {canGrantAdmin && (
+          <MenuItem onClick={() => handleSetRole('admin')} disabled={menu.user?.role === 'admin'}>
+            <ListItemIcon><ShieldCheck {...ICON} /></ListItemIcon>Make system admin
+          </MenuItem>
+        )}
+        <MenuItem onClick={() => handleSetRole('guest')} disabled={(menu.user?.role || 'guest') === 'guest'}>
+          <ListItemIcon><ShieldOff {...ICON} /></ListItemIcon>Remove staff access
+        </MenuItem>
+        <Divider />
+        <MenuItem onClick={handleDelete} sx={{ color: 'error.main' }}>
+          <ListItemIcon sx={{ color: 'inherit' }}><UserX {...ICON} /></ListItemIcon>Revoke access
+        </MenuItem>
+      </Menu>
+
+      <NewUserDialog open={isNewUserDialogOpen} onClose={() => setIsNewUserDialogOpen(false)} onUserAdded={onUserAdded} />
+    </div>
   );
 };
 

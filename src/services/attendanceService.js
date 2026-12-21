@@ -12,10 +12,16 @@ import {
   getDocs, 
   getDoc, 
   setDoc, 
-  deleteDoc 
+  deleteDoc,
+  updateDoc,
+  increment,
+  runTransaction,
 } from 'firebase/firestore';
 
 const ATTENDANCE_COLLECTION = 'attendance';
+
+/** Anonymous visitor counter keys stored under `attendance/{id}.visitors`. */
+export const VISITOR_KINDS = ['firstTime', 'returning'];
 
 /**
  * Standard response shape returned by all service functions.
@@ -205,5 +211,158 @@ export const deleteAttendanceRecord = async (recordId) => {
       success: false, 
       error: err.message || 'Failed to delete attendance record' 
     };
+  }
+};
+
+// ---------------------------------------------------------------------------
+// Anonymous visitor tally
+// ---------------------------------------------------------------------------
+// Visitors are counted, never named: each attendance record may carry
+// `visitors: { firstTime: number, returning: number }`. Staff adjust the
+// counts with a stepper; the public check-in page may add exactly one.
+
+/**
+ * Builds an attendance record id using the convention shared by the
+ * Attendance page and the public check-in page: `{YYYY-MM-DD}_{branch}`.
+ * @param {string} day - Date in YYYY-MM-DD format.
+ * @param {string} [branch] - Branch name; defaults to 'All'.
+ * @returns {string}
+ */
+export const buildAttendanceRecordId = (day, branch) => `${day}_${branch || 'All'}`;
+
+/**
+ * Splits an attendance record id into its day and branch parts.
+ * @param {string} recordId - `{YYYY-MM-DD}_{branch}`.
+ * @returns {{ day: string, branch: string } | null} null when malformed.
+ */
+export const parseAttendanceRecordId = (recordId) => {
+  const match = /^(\d{4}-\d{2}-\d{2})_(.{1,80})$/.exec(String(recordId || ''));
+  return match ? { day: match[1], branch: match[2] } : null;
+};
+
+/**
+ * Reads the visitor counters of one attendance record, defaulting to 0.
+ * @param {object} record - Attendance record.
+ * @returns {{ firstTime: number, returning: number }}
+ */
+export const getVisitorCounts = (record) => {
+  const v = (record && record.visitors) || {};
+  const safe = (n) => (Number.isFinite(Number(n)) && Number(n) > 0 ? Math.floor(Number(n)) : 0);
+  return { firstTime: safe(v.firstTime), returning: safe(v.returning) };
+};
+
+/**
+ * Sums the anonymous visitor counters across attendance records, for
+ * dashboards and reports.
+ * @param {Array<object>} records - Attendance records.
+ * @returns {{ firstTime: number, returning: number, total: number }}
+ */
+export const getVisitorTotals = (records) => {
+  const totals = (records || []).reduce((acc, record) => {
+    const { firstTime, returning } = getVisitorCounts(record);
+    return { firstTime: acc.firstTime + firstTime, returning: acc.returning + returning };
+  }, { firstTime: 0, returning: 0 });
+  return { ...totals, total: totals.firstTime + totals.returning };
+};
+
+// Noon UTC keeps the stored ISO date on the same calendar day everywhere,
+// matching how the Attendance and check-in pages write `date`.
+const noonUtcIso = (day) => {
+  const [year, month, dayOfMonth] = day.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, dayOfMonth, 12, 0, 0)).toISOString();
+};
+
+/**
+ * Staff stepper: changes one visitor counter by `delta`, never below 0.
+ * Creates the attendance record (same id convention) when it does not exist.
+ * Runs in a transaction so concurrent ushers do not overwrite each other.
+ *
+ * @param {string} recordId - `{YYYY-MM-DD}_{branch}`.
+ * @param {'firstTime'|'returning'} kind - Counter to change.
+ * @param {number} delta - Signed whole number, e.g. 1 or -1.
+ * @returns {Promise<ServiceResponse>} data: `{ id, visitors }`.
+ */
+export const adjustVisitorTally = async (recordId, kind, delta) => {
+  try {
+    const parsed = parseAttendanceRecordId(recordId);
+    if (!parsed) return { success: false, error: 'A valid attendance record is required.' };
+    if (!VISITOR_KINDS.includes(kind)) return { success: false, error: 'Unknown visitor type.' };
+    if (!Number.isInteger(delta) || delta === 0) return { success: false, error: 'Change must be a whole number.' };
+
+    const recordRef = doc(db, ATTENDANCE_COLLECTION, recordId);
+    const visitors = await runTransaction(db, async (tx) => {
+      const snap = await tx.get(recordRef);
+      const current = getVisitorCounts(snap.exists() ? snap.data() : null);
+      const next = { ...current, [kind]: Math.max(0, current[kind] + delta) };
+      if (next[kind] === current[kind]) return current;
+
+      if (snap.exists()) {
+        tx.update(recordRef, {
+          [`visitors.${kind}`]: next[kind],
+          updatedAt: new Date().toISOString(),
+        });
+      } else {
+        tx.set(recordRef, {
+          date: noonUtcIso(parsed.day),
+          branch: parsed.branch,
+          serviceType: 'main',
+          attendees: [],
+          count: 0,
+          visitors: next,
+          createdAt: new Date().toISOString(),
+        });
+      }
+      return next;
+    });
+    return { success: true, data: { id: recordId, visitors } };
+  } catch (err) {
+    console.error(`attendanceService.adjustVisitorTally error for ${recordId}:`, err);
+    return { success: false, error: err.message || 'Failed to update the visitor count' };
+  }
+};
+
+/**
+ * Public check-in: adds one anonymous visitor to today's record.
+ *
+ * Attendance records are not publicly readable, so this cannot look first.
+ * It increments in place; if the record does not exist yet it creates it in
+ * the exact shape `firestore.rules` accepts for a public create
+ * (`{ date, branch, createdAt, attendees: [], visitors }`); if someone else
+ * created it in between, it increments again. A single merge-set is not used
+ * because a merge carrying `attendees: []` would wipe the attendee list of an
+ * existing record, and one without it would leave a record that member
+ * check-in can no longer append to.
+ *
+ * @param {string} recordId - `{YYYY-MM-DD}_{branch}` (must be today ±1 day).
+ * @param {'firstTime'|'returning'} kind - Counter to increment.
+ * @returns {Promise<ServiceResponse>}
+ */
+export const recordAnonymousVisit = async (recordId, kind) => {
+  const parsed = parseAttendanceRecordId(recordId);
+  if (!parsed) return { success: false, error: 'A valid attendance record is required.' };
+  if (!VISITOR_KINDS.includes(kind)) return { success: false, error: 'Unknown visitor type.' };
+
+  const recordRef = doc(db, ATTENDANCE_COLLECTION, recordId);
+  const bump = () => updateDoc(recordRef, { [`visitors.${kind}`]: increment(1) });
+  try {
+    try {
+      await bump();
+    } catch {
+      try {
+        await setDoc(recordRef, {
+          date: noonUtcIso(parsed.day),
+          branch: parsed.branch,
+          createdAt: new Date().toISOString(),
+          attendees: [],
+          visitors: { firstTime: kind === 'firstTime' ? 1 : 0, returning: kind === 'returning' ? 1 : 0 },
+        });
+      } catch {
+        await bump();
+      }
+    }
+    return { success: true, data: { id: recordId, kind } };
+  } catch (err) {
+    console.error(`attendanceService.recordAnonymousVisit error for ${recordId}:`, err?.code || err?.message);
+    return { success: false, error: 'We could not record your visit. Please try again.' };
   }
 };

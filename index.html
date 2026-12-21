@@ -24,7 +24,7 @@
     <link rel="canonical" href="https://ricgcw.web.app/" />
     <meta name="robots" content="index, follow" />
     <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
-    <meta name="theme-color" content="#283B50" />
+    <meta name="theme-color" content="#F4F4F6" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="description" content="Official management system for Rhema Inner Court Gospel Church Worldwide (RICGCW). Streamlining administration, member engagement, and worship across all campuses." />
     <meta name="keywords" content="RICGCW, Rhema Inner Court Gospel Church Worldwide, Church Management System, CMS, Mallam Church, Kokrobitey Church, Langma Church, Ghana Church Administration, Bible Studies, Digital Giving, Worship Sanctuary, Christian Community Platform" />
@@ -58,15 +58,30 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
+    <script>
+      // Apply the saved colour mode before first paint (no light flash in dark mode).
+      try { if (localStorage.getItem('theme') === 'dark') document.documentElement.className = 'dark-theme'; } catch (e) { /* storage blocked */ }
+    </script>
+    <style>
+      .boot { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 14px; background: #F4F4F6; color: #5C5C6B; font: 13px Geist, ui-sans-serif, system-ui, sans-serif; }
+      .dark-theme .boot { background: #09090B; color: #A1A1AE; }
+      .boot-mark { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 12px; background: #fff; border: 1px solid #E6E6EB; }
+      .dark-theme .boot-mark { background: #111114; border-color: #26262C; }
+      .boot-track { position: relative; width: 88px; height: 3px; overflow: hidden; border-radius: 3px; background: #E6E6EB; }
+      .dark-theme .boot-track { background: #26262C; }
+      .boot-track span { position: absolute; inset: 0; width: 40%; border-radius: 3px; background: #5B4BDB; animation: boot 1s cubic-bezier(.2,0,0,1) infinite; }
+      @keyframes boot { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+      @media (prefers-reduced-motion: reduce) { .boot-track span { animation: none; } }
+    </style>
     <title>Rhema Inner Court Gospel Church Worldwide | Church Management System</title>
   </head>
   <body>
     <div id="root">
-      <div role="status" style="min-height:100dvh;display:grid;place-content:center;justify-items:center;gap:20px;background:#F8F7F4;color:#202b38;font:14px system-ui,sans-serif">
-        <img src="/ricgcw.png" width="56" height="56" alt="" />
-        <strong>RICGCW</strong>
-        <span>Preparing your workspace…</span>
+      <div class="boot" role="status" aria-live="polite">
+        <div class="boot-mark"><img src="/ricgcw.png" width="32" height="32" alt="" /></div>
+        <div class="boot-track" aria-hidden="true"><span></span></div>
+        <span>Preparing your workspace</span>
       </div>
     </div>
     <script type="module" src="/src/main.jsx"></script>

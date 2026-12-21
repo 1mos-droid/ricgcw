@@ -1,105 +1,69 @@
-import React from 'react';
-import { CardContent, Box, Typography, MenuItem, Select, useTheme } from '@mui/material';
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-} from 'recharts';
-import { CupertinoCard } from '../Cupertino';
+import React, { useId } from 'react';
+import { MenuItem, Select, useTheme } from '@mui/material';
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from 'recharts';
+import Section from '../page/Section';
 
-const TrendChartCard = ({ 
-  title, 
-  data = [], 
-  dataKey = 'value', 
+// Compact custom tooltip: label + mono value, no recharts chrome.
+export const ChartTooltip = ({ active, payload, label, formatter }) => {
+  if (!active || !payload?.length) return null;
+  return (
+    <div style={{ background: 'var(--bg-raised)', border: '1px solid var(--border-color)', borderRadius: 10, padding: '8px 10px', boxShadow: 'var(--shadow-overlay)', fontSize: 12.5, minWidth: 120 }}>
+      <div style={{ color: 'var(--text-secondary)', marginBottom: 4 }}>{label}</div>
+      {payload.map((entry) => (
+        <div key={entry.dataKey} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <span style={{ width: 8, height: 8, borderRadius: 2, background: entry.color }} />
+          <span className="mono" style={{ fontWeight: 600, color: 'var(--text-primary)' }}>{formatter ? formatter(entry.value) : entry.value}</span>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const TrendChartCard = ({
+  title,
+  data = [],
+  dataKey = 'value',
   xKey = 'name',
   filterValue = '30d',
   onFilterChange,
   filterOptions = [
-    { value: '7d', label: 'Last 7 Days' },
-    { value: '30d', label: 'This Month' },
-    { value: '90d', label: 'Last Quarter' },
-  ]
+    { value: '7d', label: 'Last 7 days' },
+    { value: '30d', label: 'This month' },
+    { value: '90d', label: 'Last quarter' },
+  ],
 }) => {
   const theme = useTheme();
+  const gradientId = useId();
+  const color = theme.palette.primary.main;
+  const tick = { fill: theme.palette.text.disabled, fontSize: 11.5, fontFamily: 'var(--font-figures)' };
 
   return (
-    <CupertinoCard sx={{ height: '100%', p: 0 }}>
-      <CardContent sx={{ p: 3, height: '100%', display: 'flex', flexDirection: 'column' }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
-          <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1rem' }}>
-            {title}
-          </Typography>
-          <Select
-            size="small"
-            value={filterValue || '30d'}
-            onChange={(e) => onFilterChange && onFilterChange(e.target.value)}
-            sx={{ 
-              borderRadius: '8px',
-              fontWeight: 700,
-              fontSize: '0.75rem',
-              backgroundColor: theme.palette.mode === 'light' ? 'rgba(0,0,0,0.02)' : 'rgba(255,255,255,0.02)',
-              '& .MuiOutlinedInput-notchedOutline': { borderColor: theme.palette.divider }
-            }}
-          >
-            {filterOptions.map((opt) => (
-              <MenuItem key={opt.value} value={opt.value} sx={{ fontWeight: 600, fontSize: '0.8rem' }}>
-                {opt.label}
-              </MenuItem>
-            ))}
-          </Select>
-        </Box>
-
-        <Box sx={{ flexGrow: 1, minHeight: '250px', width: '100%', minWidth: 0 }}>
-          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-            <AreaChart data={data} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-              <defs>
-                <linearGradient id="colorValue" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor={theme.palette.primary.main} stopOpacity={0.3} />
-                  <stop offset="95%" stopColor={theme.palette.primary.main} stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <CartesianGrid 
-                strokeDasharray="3 3" 
-                vertical={false} 
-                stroke={theme.palette.divider} 
-              />
-              <XAxis 
-                dataKey={xKey} 
-                axisLine={false}
-                tickLine={false}
-                tick={{ fill: theme.palette.text.secondary, fontSize: 12, fontWeight: 600 }}
-                dy={10}
-              />
-              <YAxis 
-                axisLine={false}
-                tickLine={false}
-                tick={{ fill: theme.palette.text.secondary, fontSize: 12, fontWeight: 600 }}
-              />
-              <Tooltip 
-                contentStyle={{ 
-                  borderRadius: '12px', 
-                  border: `1px solid ${theme.palette.divider}`,
-                  boxShadow: '0 10px 30px rgba(0,0,0,0.1)',
-                  fontWeight: 700
-                }} 
-              />
-              <Area
-                type="monotone"
-                dataKey={dataKey}
-                stroke={theme.palette.primary.main}
-                strokeWidth={3}
-                fillOpacity={1}
-                fill="url(#colorValue)"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </Box>
-      </CardContent>
-    </CupertinoCard>
+    <Section
+      title={title}
+      sx={{ height: '100%', display: 'flex', flexDirection: 'column', '& .pg-section-body': { flex: 1, display: 'flex', flexDirection: 'column' } }}
+      actions={(
+        <Select size="small" value={filterValue || '30d'} onChange={(e) => onFilterChange && onFilterChange(e.target.value)} inputProps={{ 'aria-label': `${title} range` }}>
+          {filterOptions.map((opt) => <MenuItem key={opt.value} value={opt.value}>{opt.label}</MenuItem>)}
+        </Select>
+      )}
+    >
+      <div style={{ flex: 1, minHeight: 240, width: '100%', minWidth: 0 }}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          <AreaChart data={data} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
+            <defs>
+              <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={color} stopOpacity={0.24} />
+                <stop offset="100%" stopColor={color} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <XAxis dataKey={xKey} axisLine={false} tickLine={false} tick={tick} dy={8} />
+            <YAxis axisLine={false} tickLine={false} tick={tick} width={44} />
+            <Tooltip content={<ChartTooltip />} cursor={{ stroke: theme.palette.divider, strokeWidth: 1 }} />
+            <Area type="monotone" dataKey={dataKey} stroke={color} strokeWidth={2} fill={`url(#${gradientId})`} activeDot={{ r: 4, strokeWidth: 2, stroke: theme.palette.background.paper }} />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    </Section>
   );
 };
 

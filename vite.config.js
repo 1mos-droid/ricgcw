@@ -75,6 +75,12 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Shared helpers (Vite's preload helper, Babel runtime): left
+          // unassigned, Rollup hoists them into vendor-jspdf and the entry
+          // then preloads the whole PDF library on every page load.
+          if (id.includes('vite/preload-helper') || id.includes('@babel/runtime')) {
+            return 'vendor-runtime';
+          }
           if (id.includes('node_modules')) {
             if (id.includes('xlsx')) {
               return 'vendor-xlsx';

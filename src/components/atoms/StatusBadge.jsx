@@ -1,62 +1,18 @@
 import React from 'react';
-import { Chip, useTheme } from '@mui/material';
+import StatusChip from '../page/StatusChip';
 
-const StatusBadge = ({ label, status = 'default', size = 'small', ...props }) => {
-  const theme = useTheme();
-
-  const getStatusStyles = () => {
-    switch (status.toLowerCase()) {
-      case 'active':
-      case 'success':
-      case 'paid':
-        return {
-          backgroundColor: theme.palette.mode === 'light' ? '#DCFCE7' : 'rgba(16, 185, 129, 0.15)',
-          color: theme.palette.success.main,
-          borderColor: theme.palette.mode === 'light' ? '#BBF7D0' : 'rgba(16, 185, 129, 0.3)',
-        };
-      case 'pending':
-      case 'warning':
-        return {
-          backgroundColor: theme.palette.mode === 'light' ? '#FEF9C3' : 'rgba(234, 179, 8, 0.15)',
-          color: theme.palette.mode === 'light' ? '#854D0E' : '#FDE047',
-          borderColor: theme.palette.mode === 'light' ? '#FEF08A' : 'rgba(234, 179, 8, 0.3)',
-        };
-      case 'error':
-      case 'unpaid':
-      case 'inactive':
-        return {
-          backgroundColor: theme.palette.mode === 'light' ? '#FEE2E2' : 'rgba(239, 68, 68, 0.15)',
-          color: theme.palette.error.main,
-          borderColor: theme.palette.mode === 'light' ? '#FECACA' : 'rgba(239, 68, 68, 0.3)',
-        };
-      default:
-        return {
-          backgroundColor: theme.palette.mode === 'light' ? '#F1F5F9' : 'rgba(148, 163, 184, 0.1)',
-          color: theme.palette.text.secondary,
-          borderColor: theme.palette.mode === 'light' ? '#E2E8F0' : 'rgba(148, 163, 184, 0.2)',
-        };
-    }
-  };
-
-  const styles = getStatusStyles();
-
-  return (
-    <Chip
-      label={label}
-      size={size}
-      variant="outlined"
-      sx={{
-        fontWeight: 700,
-        borderRadius: '100px',
-        ...styles,
-        '& .MuiChip-label': {
-          px: 1.5,
-        },
-        ...props.sx,
-      }}
-      {...props}
-    />
-  );
+const TONES = {
+  active: 'success', success: 'success', paid: 'success', approved: 'success', completed: 'success',
+  pending: 'warning', warning: 'warning', awaiting: 'warning',
+  error: 'danger', unpaid: 'danger', inactive: 'neutral', rejected: 'danger', failed: 'danger',
+  info: 'info', new: 'brand',
 };
+
+/**
+ * Legacy status badge; maps a free-form status string to a StatusChip tone.
+ */
+const StatusBadge = ({ label, status = 'default', className }) => (
+  <StatusChip tone={TONES[String(status).toLowerCase()] || 'neutral'} label={label} className={className} />
+);
 
 export default StatusBadge;

@@ -40,8 +40,14 @@ const mockEvents = [
   { id: 'e1', name: 'Youth Summit', date: '2026-06-10T00:00:00Z', time: '10:00', location: 'Main Auditorium', branch: 'Mallam' }
 ];
 
+// A record for this week's service Sunday, carrying anonymous visitor counts.
+const serviceSunday = new Date();
+serviceSunday.setDate(serviceSunday.getDate() - serviceSunday.getDay());
+const sundayKey = `${serviceSunday.getFullYear()}-${String(serviceSunday.getMonth() + 1).padStart(2, '0')}-${String(serviceSunday.getDate()).padStart(2, '0')}`;
+
 const mockAttendance = [
-  { id: 'a1', date: '2026-05-24T08:00:00Z', attendees: [{ id: 'm1' }] }
+  { id: '2026-05-24_Mallam', date: '2026-05-24T12:00:00Z', branch: 'Mallam', attendees: [{ id: 'm1' }] },
+  { id: `${sundayKey}_Mallam`, date: `${sundayKey}T12:00:00.000Z`, branch: 'Mallam', attendees: [{ id: 'm1' }, { id: 'm2' }], visitors: { firstTime: 2, returning: 1 } }
 ];
 
 vi.mock('firebase/firestore', () => {
@@ -82,6 +88,8 @@ vi.mock('recharts', () => {
   return {
     ResponsiveContainer: ({ children }) => <div className="responsive-container">{children}</div>,
     AreaChart: ({ children }) => <div className="area-chart">{children}</div>,
+    ComposedChart: ({ children }) => <div className="composed-chart">{children}</div>,
+    Line: () => <div className="line" />,
     Area: () => <div className="area" />,
     CartesianGrid: () => <div className="cartesian-grid" />,
     XAxis: () => <div className="x-axis" />,
@@ -104,7 +112,7 @@ describe('Dashboard Component TDD Checks', () => {
     localStorage.clear();
   });
 
-  it('renders MemberDashboardView for a member role', async () => {
+  it('renders the member home for a member role', async () => {
     currentRole = 'member';
     currentUser = { name: 'Kwame Mensah', email: 'kwame@example.com', role: 'member' };
 
@@ -116,17 +124,18 @@ describe('Dashboard Component TDD Checks', () => {
       </MemoryRouter>
     );
 
-    // Wait for the mock async load to complete
     await waitFor(() => {
-      expect(screen.getByText(/MEMBER PORTAL/i)).toBeInTheDocument();
+      expect(screen.getByText(/My giving history/i)).toBeInTheDocument();
     });
 
-    expect(screen.getByText(/Welcome Back, Kwame/i)).toBeInTheDocument();
-    expect(screen.getByText(/My Giving History/i)).toBeInTheDocument();
-    expect(screen.getByText('Prayer Request')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /Good (morning|afternoon|evening), Kwame/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Prayer request' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Give online/i }).length).toBeGreaterThan(0);
+    // Staff-only widgets never render for members
+    expect(screen.queryByText(/Needs attention/i)).not.toBeInTheDocument();
   }, 15000);
 
-  it('renders Admin Dashboard layout for an admin role', async () => {
+  it('renders the staff bento for an admin role', async () => {
     currentRole = 'admin';
     currentUser = { name: 'Admin User', email: 'admin@example.com', role: 'admin' };
 
@@ -139,38 +148,38 @@ describe('Dashboard Component TDD Checks', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/Church overview/i)).toBeInTheDocument();
+      expect(screen.getByText('Giving this month')).toBeInTheDocument();
     });
 
-    // Check greeting
-    expect(screen.getByText(/Good/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: /Good (morning|afternoon|evening), Admin/i })).toBeInTheDocument();
 
-    // Check comparative metrics
-    expect(screen.getByText(/Active Membership/i)).toBeInTheDocument();
-    expect(screen.getByText(/Total Revenue/i)).toBeInTheDocument();
-    expect(screen.getByText(/Total Expenses/i)).toBeInTheDocument();
+    // KPI cards
+    expect(screen.getByText('Giving this month')).toBeInTheDocument();
+    expect(screen.getByText('Expenses this month')).toBeInTheDocument();
 
-    // Verify tabs exist
-    expect(screen.getByRole('tab', { name: /overview/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /operations/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /analytics/i })).toBeInTheDocument();
+    // Quick actions
+    ['Check in', 'Add member', 'Record giving', 'New event'].forEach((label) => {
+      expect(screen.getByRole('button', { name: label })).toBeInTheDocument();
+    });
 
-    // Operations widgets should NOT be in the document initially
-    expect(screen.queryByText(/Child Safety Check-Ins/i)).not.toBeInTheDocument();
+    // This Sunday strip shows visitors as anonymous counts only
+    const sunday = screen.getByRole('region', { name: 'This Sunday' });
+    expect(sunday).toHaveTextContent('Visitors');
+    expect(sunday).toHaveTextContent('2 first time · 1 returning');
 
-    // Click on Operations tab
-    fireEvent.click(screen.getByRole('tab', { name: /operations/i }));
-    
-    // Now operations widgets should be visible
-    expect(screen.getByText(/Child Safety Check-Ins/i)).toBeInTheDocument();
-    expect(screen.getByText(/Volunteer Roster Slots/i)).toBeInTheDocument();
-    expect(screen.getByText(/Pending Dual-Custody Deposit Audits/i)).toBeInTheDocument();
+    // Bento widgets, all on one screen (no tabs)
+    expect(screen.getByText('Attendance trend')).toBeInTheDocument();
+    expect(screen.getByText('Upcoming events')).toBeInTheDocument();
+    expect(screen.getByText('Birthdays this week')).toBeInTheDocument();
+    expect(screen.getByText('Recent activity')).toBeInTheDocument();
+    expect(screen.getByText('Needs attention')).toBeInTheDocument();
+    expect(screen.getByText(/Child safety check-ins/i)).toBeInTheDocument();
+    expect(screen.getByText('Deposit audit')).toBeInTheDocument();
+    expect(screen.getByText('Volunteer roster')).toBeInTheDocument();
+    expect(screen.getByText('Campuses')).toBeInTheDocument();
 
-    // Click on Analytics tab
-    fireEvent.click(screen.getByRole('tab', { name: /analytics/i }));
-
-    // Now analytics widgets should be visible
-    expect(screen.getByText(/Campus Comparative Logistics/i)).toBeInTheDocument();
-    expect(screen.getByText(/Revenue Overview/i)).toBeInTheDocument();
+    // Campus card switches between members and giving
+    fireEvent.click(screen.getByRole('button', { name: 'Giving' }));
+    expect(screen.getByText('Giving by branch')).toBeInTheDocument();
   }, 15000);
 });

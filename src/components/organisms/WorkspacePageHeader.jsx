@@ -1,6 +1,10 @@
 import React from 'react';
-import RevealText from '../ui/smooth/RevealText';
+import PageHeader from '../page/PageHeader';
 
-export default function WorkspacePageHeader({ section, title, description, actions }) {
-  return <header className="workspace-page-header"><div><span className="eyebrow">{section}</span><h1><RevealText>{title}</RevealText></h1><p>{description}</p></div>{actions && <div className="workspace-page-actions">{actions}</div>}</header>;
+/**
+ * Legacy page header API. `section` (the old uppercase eyebrow) is no longer
+ * shown; new pages should use components/page/PageHeader directly.
+ */
+export default function WorkspacePageHeader({ title, description, actions, breadcrumbs, meta, tabs }) {
+  return <PageHeader title={title} description={description} actions={actions} breadcrumbs={breadcrumbs} meta={meta} tabs={tabs} />;
 }

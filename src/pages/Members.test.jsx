@@ -76,20 +76,21 @@ vi.mock('jspdf-autotable', () => ({
   default: vi.fn(),
 }));
 
+const mockWriteFile = vi.fn();
 vi.mock('xlsx', () => ({
   utils: {
     json_to_sheet: vi.fn(),
     book_new: vi.fn(),
     book_append_sheet: vi.fn(),
   },
-  writeFile: vi.fn(),
+  writeFile: (...args) => mockWriteFile(...args),
 }));
 
 vi.mock('react-qr-code', () => ({
   default: () => <div data-testid="qr-code" />
 }));
 
-describe('Members Page - List View Details, Selection and Deletion', () => {
+describe('Members Page - directory, profile, selection and deletion', () => {
   const theme = createTheme();
 
   beforeEach(() => {
@@ -101,13 +102,13 @@ describe('Members Page - List View Details, Selection and Deletion', () => {
     ];
   });
 
-  const renderPage = () => {
-    return render(
-      <ThemeProvider theme={theme}>
-        <MemoryRouter><Members /></MemoryRouter>
-      </ThemeProvider>
-    );
-  };
+  const renderPage = () => render(
+    <ThemeProvider theme={theme}>
+      <MemoryRouter><Members /></MemoryRouter>
+    </ThemeProvider>
+  );
+
+  const rowOf = (name) => screen.getByText(name).closest('tr');
 
   it('shows every member in A–Z order without list pagination', async () => {
     mockMembers = Array.from({ length: 30 }, (_, index) => ({ id: `m${index}`, name: `Member ${String(30 - index).padStart(2, '0')}`, status: 'Active' }));
@@ -118,148 +119,112 @@ describe('Members Page - List View Details, Selection and Deletion', () => {
     expect(rows).toHaveLength(31);
     expect(rows[1]).toHaveTextContent('Member 01');
     expect(rows[30]).toHaveTextContent('Member 30');
-    expect(screen.queryByRole('button', { name: 'Go to next page' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Show \d+ more/ })).not.toBeInTheDocument();
   }, 20000);
 
-  it('keeps all members visible in grid and pill modes and remembers the choice', async () => {
+  it('keeps all members visible in grid mode, filters by search and remembers the choice', async () => {
     mockMembers = Array.from({ length: 26 }, (_, index) => ({ id: `m${index}`, name: `Member ${String(index + 1).padStart(2, '0')}`, branch: 'Mallam', status: 'Active' }));
     renderPage();
     await screen.findByText('Member 01');
-    fireEvent.click(screen.getByRole('tab', { name: 'Grid' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Grid view' }));
     expect(screen.getAllByRole('button', { name: /^View Member/ })).toHaveLength(26);
-    expect(screen.getByText(/End of directory · 26 members/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: 'Pills' }));
-    expect(screen.getAllByRole('button', { name: /^View Member/ })).toHaveLength(26);
-    expect(localStorage.setItem).toHaveBeenCalledWith('ricgcw.members.view', 'pills');
-    fireEvent.change(screen.getByPlaceholderText('Search directory...'), { target: { value: 'Member 26' } });
+    expect(localStorage.setItem).toHaveBeenCalledWith('ricgcw.members.view', 'grid');
+    fireEvent.change(screen.getByPlaceholderText('Search name, phone, email or ID'), { target: { value: 'Member 26' } });
     expect(screen.getAllByRole('button', { name: /^View Member/ })).toHaveLength(1);
-    fireEvent.click(screen.getByRole('tab', { name: 'Grid' }));
-    expect(screen.getByRole('button', { name: 'View Member 26' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'List view' }));
+    expect(screen.getAllByRole('row')).toHaveLength(2);
   }, 20000);
 
-  it('opens a profile and keeps selection independent in pill view', async () => {
+  it('opens a profile and keeps selection independent in grid view', async () => {
     renderPage();
     await screen.findByText('Ama Osei');
-    fireEvent.click(screen.getByRole('tab', { name: 'Pills' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Grid view' }));
     fireEvent.click(screen.getByLabelText('Select Ama Osei'));
     expect(screen.getByRole('button', { name: /Delete \(1\)/ })).toBeInTheDocument();
-    expect(screen.queryByText('Bio')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'View Ama Osei' }));
     await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('Ama Osei'));
   }, 15000);
 
-  it('renders in list view (table) by default on desktop', async () => {
+  it('renders the list view with CRM columns by default on desktop', async () => {
     renderPage();
-    await waitFor(() => {
-      expect(screen.getByText('Kwame Mensah')).toBeInTheDocument();
-    });
-    // Check if table headers are present
-    expect(screen.getByText('ID')).toBeInTheDocument();
-    expect(screen.getByText('Member')).toBeInTheDocument();
-    expect(screen.getByText('Contact')).toBeInTheDocument();
+    await screen.findByText('Kwame Mensah');
+    expect(screen.getByRole('columnheader', { name: 'Name' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Phone' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Branch' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Status' })).toBeInTheDocument();
+    expect(screen.getByText('2 total')).toBeInTheDocument();
   }, 15000);
 
-  it('row click opens member details drawer', async () => {
+  it('row click opens the member profile drawer with its tabs', async () => {
     renderPage();
-    await waitFor(() => {
-      expect(screen.getByText('Kwame Mensah')).toBeInTheDocument();
-    });
-
-    const rowNameCell = screen.getByText('Kwame Mensah');
-    fireEvent.click(rowNameCell);
-
-    // Verify detail drawer with member info opened
-    await waitFor(() => {
-      const drawers = screen.getAllByText('M001');
-      expect(drawers.length).toBeGreaterThan(0);
+    await screen.findByText('Kwame Mensah');
+    fireEvent.click(screen.getByText('Kwame Mensah'));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Kwame Mensah');
+    expect(dialog).toHaveTextContent('M001');
+    ['Overview', 'Attendance', 'Milestones', 'Family', 'Notes'].forEach((name) => {
+      expect(screen.getByRole('tab', { name })).toBeInTheDocument();
     });
   }, 15000);
 
-  it('checking a checkbox toggles selection without opening details drawer', async () => {
+  it('checking a checkbox toggles selection without opening the profile', async () => {
     renderPage();
-    await waitFor(() => {
-      expect(screen.getByText('Kwame Mensah')).toBeInTheDocument();
-    });
-
-    const rowNameCell = screen.getByText('Kwame Mensah');
-    const row = rowNameCell.closest('tr');
-    const kwameCheckbox = row.querySelector('input[type="checkbox"]');
-
-    fireEvent.click(kwameCheckbox.closest('.MuiTableCell-root'));
-
-    // Verify details drawer is NOT opened (Bio tab should not be in document)
-    const bioTab = screen.queryByText('Bio');
-    expect(bioTab).toBeNull();
+    await screen.findByText('Kwame Mensah');
+    fireEvent.click(rowOf('Kwame Mensah').querySelector('input[type="checkbox"]'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('1 selected')).toBeInTheDocument();
   }, 15000);
 
-  it('selecting members shows Delete Selected button and allows bulk deletion', async () => {
+  it('selecting members shows the bulk Delete button and allows bulk deletion', async () => {
     renderPage();
-    await waitFor(() => {
-      expect(screen.getByText('Kwame Mensah')).toBeInTheDocument();
-    });
-
-    const rowNameCell = screen.getByText('Kwame Mensah');
-    const row = rowNameCell.closest('tr');
-    const kwameCheckbox = row.querySelector('input[type="checkbox"]');
-    fireEvent.click(kwameCheckbox.closest('.MuiTableCell-root'));
-
-    // "Delete (1)" button should appear in the command bar
-    let deleteBtn;
-    await waitFor(() => {
-      deleteBtn = screen.getByRole('button', { name: /Delete \(1\)/i });
-      expect(deleteBtn).toBeInTheDocument();
-    });
-
-    // Set up confirmation behavior
+    await screen.findByText('Kwame Mensah');
+    fireEvent.click(rowOf('Kwame Mensah').querySelector('input[type="checkbox"]'));
+    const deleteBtn = await screen.findByRole('button', { name: /Delete \(1\)/i });
     mockShowConfirmation.mockImplementationOnce(({ onConfirm }) => onConfirm());
-
-    // Click bulk delete
     fireEvent.click(deleteBtn);
-
-    // Verify confirmation and deleteDoc calls
     expect(mockShowConfirmation).toHaveBeenCalled();
-    await waitFor(() => {
-      expect(mockDeleteDoc).toHaveBeenCalledWith('m1');
-    });
+    await waitFor(() => expect(mockDeleteDoc).toHaveBeenCalledWith('m1'));
   }, 15000);
 
-  it('action menu allows individual row View Details and Delete', async () => {
+  it('row action menu allows View Details and Delete', async () => {
     renderPage();
-    await waitFor(() => {
-      expect(screen.getByText('Kwame Mensah')).toBeInTheDocument();
-    });
-
-    // The last cell of Kwame's row contains the action button.
-    const rowNameCell = screen.getByText('Kwame Mensah');
-    const row = rowNameCell.closest('tr');
-    const actionBtn = row.querySelector('.lucide-ellipsis-vertical').closest('button');
-
-    // Click action button to open menu
+    await screen.findByText('Kwame Mensah');
+    const actionBtn = screen.getByRole('button', { name: 'Actions for Kwame Mensah' });
     fireEvent.click(actionBtn);
+    fireEvent.click(await screen.findByText('View Details'));
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('M001'));
+    expect(screen.getByRole('tab', { name: 'Overview' })).toBeInTheDocument();
 
-    // "View Details" and "Delete" menu options should be visible
-    const viewDetailsOption = await screen.findByText('View Details');
+    fireEvent.click(actionBtn);
     const deleteOption = await screen.findByText('Delete');
-    expect(viewDetailsOption).toBeInTheDocument();
-    expect(deleteOption).toBeInTheDocument();
-
-    // Click View Details
-    fireEvent.click(viewDetailsOption);
-    await waitFor(() => {
-      const drawers = screen.getAllByText('M001');
-      expect(drawers.length).toBeGreaterThan(0);
-    });
-
-    // Open menu again for Delete test
-    fireEvent.click(actionBtn);
-    const deleteOption2 = await screen.findByText('Delete');
-    
     mockShowConfirmation.mockImplementationOnce(({ onConfirm }) => onConfirm());
-    fireEvent.click(deleteOption2);
-
+    fireEvent.click(deleteOption);
     expect(mockShowConfirmation).toHaveBeenCalled();
-    await waitFor(() => {
-      expect(mockDeleteDoc).toHaveBeenCalledWith('m1');
-    });
+    await waitFor(() => expect(mockDeleteDoc).toHaveBeenCalledWith('m1'));
+  }, 15000);
+
+  it('labels legacy Visitor records neutrally and lets them be filtered without changing them', async () => {
+    mockMembers = [
+      ...mockMembers,
+      { id: 'm3', memberId: 'M003', name: 'Old Visitor', branch: 'Mallam', status: 'active', membershipType: 'VISITOR' },
+    ];
+    renderPage();
+    await screen.findByText('Old Visitor');
+    expect(screen.getAllByText('Legacy visitor record')).toHaveLength(1);
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Record type' }));
+    fireEvent.click(await screen.findByRole('option', { name: /Legacy visitor records \(1\)/ }));
+    await waitFor(() => expect(screen.queryByText('Kwame Mensah')).not.toBeInTheDocument());
+    expect(screen.getByText('Old Visitor')).toBeInTheDocument();
+    expect(mockDeleteDoc).not.toHaveBeenCalled();
+  }, 15000);
+
+  it('loads the spreadsheet library only when exporting to Excel', async () => {
+    renderPage();
+    await screen.findByText('Kwame Mensah');
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }));
+    fireEvent.click(await screen.findByText('Export as Excel'));
+    await waitFor(() => expect(mockWriteFile).toHaveBeenCalled());
+    expect(mockShowNotification).toHaveBeenCalledWith('Member directory exported as Excel');
   }, 15000);
 });

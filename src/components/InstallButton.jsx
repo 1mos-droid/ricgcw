@@ -1,25 +1,24 @@
-import { useState, useEffect } from 'react';
-import { Button, Dialog, DialogTitle, DialogContent, DialogActions, Typography, Box, List, ListItem, ListItemIcon, ListItemText } from '@mui/material';
-import { Download, Smartphone, Computer, Share } from 'lucide-react';
+import { createElement, useState, useEffect } from 'react';
+import './content/content.css';
+import { Button } from '@mui/material';
+import { Download, Monitor, Share, Smartphone } from 'lucide-react';
+import ResponsiveDialog from './page/ResponsiveDialog';
+
+const STEPS = [
+  { icon: Monitor, title: 'Desktop (Chrome or Edge)', text: 'Click the install icon at the right of the address bar.' },
+  { icon: Smartphone, title: 'Android', text: 'Chrome menu, then “Install app” or “Add to Home screen”.' },
+  { icon: Share, title: 'iPhone and iPad', text: 'In Safari, tap Share, then “Add to Home Screen”.' },
+];
 
 export default function InstallButton() {
   const [showDialog, setShowDialog] = useState(false);
   const [installPrompt, setInstallPrompt] = useState(null);
 
   useEffect(() => {
-    const handleBeforeInstallPrompt = (e) => {
-      // Don't call e.preventDefault() if you want the browser's native prompt to show
-      // e.preventDefault();
-      setInstallPrompt(e);
-    };
-
-    const handleAppInstalled = () => {
-      setInstallPrompt(null);
-    };
-
+    const handleBeforeInstallPrompt = (e) => setInstallPrompt(e);
+    const handleAppInstalled = () => setInstallPrompt(null);
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
     window.addEventListener('appinstalled', handleAppInstalled);
-
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
@@ -31,69 +30,32 @@ export default function InstallButton() {
       setShowDialog(true);
       return;
     }
-
     installPrompt.prompt();
     const { outcome } = await installPrompt.userChoice;
-    if (outcome === 'accepted') {
-      setInstallPrompt(null);
-    }
+    if (outcome === 'accepted') setInstallPrompt(null);
   };
 
   return (
     <>
-      <Button
-        variant="contained"
-        onClick={handleInstallClick}
-        startIcon={<Download />}
-        sx={{
-          mr: 2,
-          bgcolor: 'primary.main',
-          color: 'white',
-          textTransform: 'none',
-          fontWeight: 600,
-          '&:hover': {
-            bgcolor: 'primary.dark',
-          },
-        }}
-      >
-        Install App
+      <Button variant="contained" onClick={handleInstallClick} startIcon={<Download size={18} strokeWidth={1.75} />}>
+        Install app
       </Button>
-
-      <Dialog open={showDialog} onClose={() => setShowDialog(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Install RICGCW CMS</DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" sx={{ mb: 2 }}>
-            Choose your device:
-          </Typography>
-
-          <List>
-            <ListItem>
-              <ListItemIcon><Computer /></ListItemIcon>
-              <ListItemText 
-                primary="Desktop (Chrome/Edge)"
-                secondary="Click the install icon in the right side of the address bar"
-              />
-            </ListItem>
-            <ListItem>
-              <ListItemIcon><Smartphone /></ListItemIcon>
-              <ListItemText 
-                primary="Android"
-                secondary="Chrome menu → 'Install app' or 'Add to Home Screen'"
-              />
-            </ListItem>
-            <ListItem>
-              <ListItemIcon><Share /></ListItemIcon>
-              <ListItemText 
-                primary="iPhone/iPad"
-                secondary="Safari → Share button → 'Add to Home Screen'"
-              />
-            </ListItem>
-          </List>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setShowDialog(false)}>Close</Button>
-        </DialogActions>
-      </Dialog>
+      <ResponsiveDialog
+        open={showDialog}
+        onClose={() => setShowDialog(false)}
+        title="Install RICGCW"
+        description="Choose your device."
+        actions={<Button onClick={() => setShowDialog(false)}>Close</Button>}
+      >
+        <div style={{ display: 'grid', gap: 12 }}>
+          {STEPS.map(({ icon: Icon, title, text }) => (
+            <div key={title} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+              <span className="ct-tile" aria-hidden="true">{createElement(Icon, { size: 18, strokeWidth: 1.75 })}</span>
+              <div><strong style={{ fontSize: 14 }}>{title}</strong><div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>{text}</div></div>
+            </div>
+          ))}
+        </div>
+      </ResponsiveDialog>
     </>
   );
 }

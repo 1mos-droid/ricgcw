@@ -1,419 +1,317 @@
-/* Shared church workspace design system */
-
-:focus-visible { outline: 3px solid var(--system-blue) !important; outline-offset: 3px; }
-h1, h2, h3, h4 { text-wrap: balance; }
-p { text-wrap: pretty; }
-button, input, select { font: inherit; }
-a { color: inherit; text-underline-offset: 3px; }
-.brand-loader {
-  width: 76px; height: 76px; display: grid; place-items: center;
-  position: relative; border-radius: 24px; background: var(--bg-paper);
-  border: 1px solid var(--border-color);
-}
-.brand-loader img { object-fit: contain; }
-.brand-loader::after {
-  content: ''; position: absolute; inset: -7px; border-radius: 30px;
-  border: 2px solid transparent; border-top-color: var(--system-blue);
-  border-bottom-color: var(--system-blue); animation: brand-orbit 1.8s linear infinite;
-}
-@keyframes brand-orbit { to { transform: rotate(360deg); } }
-.auth-emblem { display: flex; align-items: end; gap: 12px; height: 130px; margin-bottom: 48px; }
-.auth-emblem span { display: block; width: 54px; height: 100%; border: 1px solid #82a396; border-radius: 40px 40px 4px 4px; }
-.auth-emblem span:first-child, .auth-emblem span:last-child { height: 72%; }
-.auth-emblem span:nth-child(2) { background: #365e50; }
-.dark-theme .neo-glass-button-primary:not(.neo-glass-button-destructive) { color: #1D2631; }
-.neo-glass-button, .neo-glass-button-primary { min-height: 44px; }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-}
-
-/* 1. Global Imports & Font Stack */
+/*
+ * RICGCW "Sanctuary" foundation: tokens, reset, utilities and the legacy
+ * class adapters pages still use. Colour values mirror src/theme.jsx
+ * (PALETTES) exactly; change both together.
+ */
 
 :root {
-  /* System Brand Colors */
-  --system-blue: #283B50;
-  --system-blue-rgb: 40, 59, 80;
-  --system-purple: #9B743C;
-  --system-green: #10B981;
-  --system-red: #EF4444;
-  --system-orange: #F59E0B;
+  /* Brand */
+  --royal: #5b4bdb;
+  --gold: #f2b33d;
 
-  /* Fonts */
-  --font-stack: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  /* Primary (Royal) */
+  --color-primary: #5b4bdb;
+  --color-primary-hover: #4c3dc9;
+  --color-primary-soft: #efedff;
+  --color-primary-soft-text: #4c3dc9;
+  --color-on-primary: #ffffff;
+  --color-gold: #f2b33d;
+  --color-gold-soft: #fdf4e2;
+  --color-gold-text: #7a5200;
 
-  /* Theme Tokens: Light Mode (Clean neutral base) */
-  --bg-default: #F8F7F4;
-  --bg-paper: #FFFFFF;
-  --bg-paper-flat: #FFFFFF;
-  --border-color: rgba(0, 0, 0, 0.08);
-  --border-color-darker: rgba(0, 0, 0, 0.05);
-  --text-primary: #202B38;
-  --text-secondary: #69717B;
+  /* Semantic, each with a ~10% tint for chips */
+  --color-success: #16a34a;
+  --color-success-soft: #e8f6ee;
+  --color-success-text: #15803d;
+  --color-warning: #d97706;
+  --color-warning-soft: #fcf1e4;
+  --color-warning-text: #b45309;
+  --color-error: #dc2626;
+  --color-error-soft: #fce9e9;
+  --color-error-text: #b91c1c;
+  --color-info: #2563eb;
+  --color-info-soft: #e9effd;
+  --color-info-text: #1d4ed8;
 
-  /* Subtle Clean Shadows */
-  --neo-shadow-out: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.03);
+  /* Chart series */
+  --chart-1: #5b4bdb;
+  --chart-2: #f2b33d;
+  --chart-3: #14b8a6;
+  --chart-4: #f43f5e;
+  --chart-5: #64748b;
+
+  /* Surfaces & text */
+  --bg-shell: #f4f4f6;
+  --bg-canvas: #ffffff;
+  --bg-raised: #ffffff;
+  --bg-subtle: #f7f7f9;
+  --bg-hover: #f4f4f6;
+  --border-color: #e6e6eb;
+  --border-strong: #d4d4dc;
+  --text-primary: #0f0f14;
+  --text-secondary: #5c5c6b;
+  --text-tertiary: #8a8a99;
+  --focus-ring: #5b4bdb;
+
+  /* Legacy names still read by pages and older components */
+  --bg-default: #f4f4f6;
+  --bg-paper: #ffffff;
+  --bg-paper-flat: #ffffff;
+  --bg-elevated: #ffffff;
+  --surface-inset: #f7f7f9;
+  --surface-hover: #f4f4f6;
+  --border-color-darker: #ededf1;
+  --text-disabled: #8a8a99;
+  --system-blue: #5b4bdb;
+  --system-blue-rgb: 91, 75, 219;
+  --system-purple: #5b4bdb;
+  --system-green: #16a34a;
+  --system-red: #dc2626;
+  --system-orange: #d97706;
+  --brand-brass: #5b4bdb;
+  --brand-ink: #0f0f14;
+
+  /* Shell geometry */
+  --sidebar-width: 240px;
+  --sidebar-width-collapsed: 64px;
+  --canvas-inset: 8px;
+  --canvas-radius: 14px;
+  --topbar-height: 52px;
+  --tabbar-height: 64px;
+  --content-max: 1280px;
+
+  /* Shape, space, elevation, motion */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 999px;
+  --shadow-overlay: 0 1px 2px rgba(15, 15, 20, 0.06), 0 16px 40px -12px rgba(15, 15, 20, 0.22);
+  --shadow-raised: 0 1px 2px rgba(15, 15, 20, 0.05), 0 4px 12px -4px rgba(15, 15, 20, 0.08);
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --duration-fast: 150ms;
+  --duration-base: 200ms;
+
+  /* Type: Geist everywhere; figures use tabular digits. Mono only for kbd. No serif. */
+  --font-stack: 'Geist', ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Figures (KPIs, amounts, counts, dates) use the UI face with tabular
+     digits; mono is kept for keyboard hints and code only. */
+  --font-figures: var(--font-stack);
+  --font-display: var(--font-stack);
+  --font-editorial: var(--font-stack);
+
+  /* Retired effects: names kept so old inline styles resolve to "flat". */
+  --neo-shadow-out: none;
   --neo-shadow-in: none;
-  --neo-button-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --neo-button-shadow: none;
   --glass-glow: none;
+
+  color-scheme: light;
 }
 
-/* Dark Mode Tokens override */
 .dark-theme {
-  --system-blue: #DEC28D;
-  --system-blue-rgb: 222, 194, 141;
-  --bg-default: #151B23;
-  --bg-paper: #1E2631;
-  --bg-paper-flat: #1E2631;
-  --border-color: rgba(255, 255, 255, 0.08);
-  --border-color-darker: rgba(255, 255, 255, 0.05);
-  --text-primary: #F8FAFC;
-  --text-secondary: #94A3B8;
+  --color-primary: #8b7dff;
+  --color-primary-hover: #9d91ff;
+  --color-primary-soft: #1e1a3a;
+  --color-primary-soft-text: #b4abff;
+  --color-on-primary: #0f0f14;
+  --color-gold-soft: #2b2312;
+  --color-gold-text: #f6c96e;
 
-  --neo-shadow-out: 0 1px 3px 0 rgba(0, 0, 0, 0.4);
-  --neo-shadow-in: none;
-  --neo-button-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
-  --glass-glow: none;
+  --color-success: #4ade80;
+  --color-success-soft: #10291a;
+  --color-success-text: #6ee7a0;
+  --color-warning: #fbbf24;
+  --color-warning-soft: #2d2410;
+  --color-warning-text: #fcd06a;
+  --color-error: #f87171;
+  --color-error-soft: #2f1416;
+  --color-error-text: #fca5a5;
+  --color-info: #60a5fa;
+  --color-info-soft: #111f38;
+  --color-info-text: #93c5fd;
+
+  --chart-1: #8b7dff;
+
+  --bg-shell: #09090b;
+  --bg-canvas: #111114;
+  --bg-raised: #18181c;
+  --bg-subtle: #18181c;
+  --bg-hover: #1c1c21;
+  --border-color: #26262c;
+  --border-strong: #34343c;
+  --text-primary: #f5f5f7;
+  --text-secondary: #a1a1ae;
+  --text-tertiary: #71717e;
+  --focus-ring: #8b7dff;
+
+  --bg-default: #09090b;
+  --bg-paper: #111114;
+  --bg-paper-flat: #111114;
+  --bg-elevated: #18181c;
+  --surface-inset: #18181c;
+  --surface-hover: #1c1c21;
+  --border-color-darker: #1f1f24;
+  --text-disabled: #71717e;
+  --system-blue: #8b7dff;
+  --system-blue-rgb: 139, 125, 255;
+  --system-purple: #8b7dff;
+  --system-green: #4ade80;
+  --system-red: #f87171;
+  --system-orange: #fbbf24;
+  --brand-brass: #8b7dff;
+  --brand-ink: #f5f5f7;
+
+  --shadow-overlay: 0 1px 2px rgba(0, 0, 0, 0.5), 0 20px 48px -12px rgba(0, 0, 0, 0.7);
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.4);
+
+  color-scheme: dark;
 }
 
-/* 2. Base Reset */
-*, *::before, *::after {
-  box-sizing: border-box;
-}
-
-html, body, #root {
-  max-width: 100vw;
-  overflow-x: hidden;
-}
-
+/* Reset */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { max-width: 100%; overflow-x: hidden; }
 body {
   margin: 0;
-  padding: 0;
   min-height: 100vh;
-  width: 100%;
+  min-height: 100dvh;
   font-family: var(--font-stack);
-  background-color: var(--bg-default) !important;
+  font-size: 14px;
+  background-color: var(--bg-shell);
   color: var(--text-primary);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  font-feature-settings: 'ss01', 'cv11';
+}
+#root { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+h1, h2, h3, h4 { text-wrap: balance; }
+p { text-wrap: pretty; }
+button, input, select, textarea { font: inherit; }
+a { color: inherit; text-underline-offset: 3px; }
+img, svg { max-width: 100%; }
+
+/* One visible focus ring for every interactive element. */
+:focus-visible { outline: 2px solid var(--focus-ring) !important; outline-offset: 2px; }
+:focus:not(:focus-visible) { outline: none; }
+
+/* Utilities */
+.mono, .tabular, .tabular-nums { font-family: var(--font-figures); font-variant-numeric: tabular-nums; }
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.text-secondary { color: var(--text-secondary); }
+.kbd {
+  display: inline-flex; align-items: center; justify-content: center; gap: 2px; min-width: 20px; height: 20px; padding: 0 5px;
+  border-radius: 5px; border: 1px solid var(--border-color); background: var(--bg-canvas); color: var(--text-tertiary);
+  font: 500 11px/1 var(--font-mono); white-space: nowrap;
 }
 
-#root {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
+/* Quiet scrollbars */
+* { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 10px; border: 3px solid transparent; background-clip: padding-box; }
 
-/* Responsive Utilities */
-.responsive-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 16px;
+/* Skeleton shimmer for hand-rolled placeholders */
+.shimmer {
+  background: linear-gradient(90deg, var(--bg-subtle) 0%, var(--bg-hover) 50%, var(--bg-subtle) 100%);
+  background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: 6px;
 }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
-.responsive-scroll-table {
-  width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-}
+/* Route enter: a short fade, never an exit animation that blocks navigation. */
+.route-view { width: 100%; min-width: 0; animation: route-enter var(--duration-base) var(--ease-out) both; }
+@keyframes route-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
-/* Minimal clean scrollbars */
-::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+/* Brand loader (auth checks, lazy chunks; mirrored by the pre-React shell in index.html) */
+.brand-loader {
+  min-height: 60vh; min-height: 60dvh; width: 100%;
+  display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px;
+  color: var(--text-secondary);
 }
-::-webkit-scrollbar-track {
-  background: transparent;
+.brand-loader--delayed { animation: brand-loader-in var(--duration-base) ease 150ms both; }
+.brand-loader-mark {
+  width: 48px; height: 48px; display: grid; place-items: center;
+  background: var(--bg-canvas); border: 1px solid var(--border-color); border-radius: var(--radius-md);
 }
-::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.2);
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.35);
-}
+.brand-loader-mark img { object-fit: contain; }
+.brand-loader-track { position: relative; width: 88px; height: 3px; overflow: hidden; border-radius: 3px; background: var(--border-color); }
+.brand-loader-track span { position: absolute; inset: 0; width: 40%; border-radius: 3px; background: var(--color-primary); animation: brand-loader-slide 1s var(--ease-out) infinite; }
+.brand-loader-label { font-size: 13px; }
+@keyframes brand-loader-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes brand-loader-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+/* Used by the Kokonut loader adapter (.ku-loader-ring in design-system.css). */
+@keyframes brand-orbit { to { transform: rotate(360deg); } }
 
-/* 3. Reusable Clean Component Styles */
+/* Command palette (CommandPalette.jsx) */
+.cmdk { display: flex; flex-direction: column; max-height: min(560px, 80dvh); }
+.cmdk-search { display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 52px; border-bottom: 1px solid var(--border-color); color: var(--text-tertiary); flex-shrink: 0; }
+.cmdk-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--text-primary); font-size: 15px; }
+.cmdk-search input::placeholder { color: var(--text-tertiary); }
+.cmdk-search input:focus-visible { outline: none !important; }
+.cmdk-results { flex: 1; min-height: 0; overflow-y: auto; padding: 6px; }
+.cmdk-results ul { list-style: none; margin: 0; padding: 0; }
+.cmdk-group { padding: 10px 10px 4px; font-size: 12px; font-weight: 500; color: var(--text-tertiary); }
+.cmdk-item { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; border-radius: 8px; cursor: pointer; color: var(--text-primary); font-size: 14px; }
+.cmdk-item[data-active='true'] { background: var(--bg-hover); }
+.cmdk-icon { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--bg-subtle); border: 1px solid var(--border-color); color: var(--text-secondary); flex-shrink: 0; }
+.cmdk-icon svg { width: 14px; height: 14px; }
+.cmdk-item[data-active='true'] .cmdk-icon { color: var(--color-primary); }
+.cmdk-label { flex: 1; min-width: 0; display: grid; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cmdk-label small { font-size: 12px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; }
+.cmdk-enter { color: var(--text-tertiary); flex-shrink: 0; }
+.cmdk-empty { display: grid; justify-items: center; gap: 8px; padding: 32px 16px; color: var(--text-secondary); font-size: 13.5px; }
+.cmdk-foot { display: flex; gap: 16px; padding: 8px 14px; border-top: 1px solid var(--border-color); font-size: 12px; color: var(--text-tertiary); flex-shrink: 0; }
+.cmdk-foot span { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 599.95px) { .cmdk-search input { font-size: 16px; } .cmdk-foot { display: none; } }
 
-/* Clean Card */
+/*
+ * Legacy class adapters. Pages (via Cupertino.jsx and ConfirmationDialog)
+ * still use these names; they now render the v2 flat card look.
+ */
 .neo-glass-card {
-  background: var(--bg-paper);
+  background: var(--bg-canvas);
   border: 1px solid var(--border-color);
-  border-radius: 12px;
-  box-shadow: var(--neo-shadow-out);
+  border-radius: var(--radius-md);
+  box-shadow: none;
   padding: 20px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color var(--duration-fast) ease;
 }
-
-/* Inset / Subtle Card */
 .neo-glass-card-inset {
-  background: rgba(0, 0, 0, 0.02);
+  background: var(--bg-subtle);
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   padding: 16px;
-  transition: border-color 0.2s ease;
 }
-.dark-theme .neo-glass-card-inset {
-  background: rgba(255, 255, 255, 0.02);
-}
-
-/* Standard Button */
-.neo-glass-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  outline: none;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  padding: 9px 18px;
-  background: var(--bg-paper);
-  color: var(--text-primary);
-  font-family: var(--font-stack);
-  font-weight: 600;
-  font-size: 0.875rem;
-  box-shadow: var(--neo-button-shadow);
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
-  user-select: none;
-}
-.neo-glass-button:hover {
-  background: rgba(0, 0, 0, 0.03);
-  border-color: rgba(0, 0, 0, 0.15);
-}
-.dark-theme .neo-glass-button:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.15);
-}
-.neo-glass-button:active {
-  transform: translateY(1px);
-}
-.neo-glass-button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-/* Primary Button */
-.neo-glass-button-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  outline: none;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  padding: 9px 18px;
-  background: var(--system-blue);
-  color: #ffffff;
-  font-family: var(--font-stack);
-  font-weight: 600;
-  font-size: 0.875rem;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
-  cursor: pointer;
-  transition: opacity 0.15s ease, transform 0.15s ease;
-  user-select: none;
-}
-.neo-glass-button-primary:hover {
-  opacity: 0.92;
-}
-.neo-glass-button-primary:active {
-  transform: translateY(1px);
-}
-.neo-glass-button-primary:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  box-shadow: none;
-}
-
-/* Destructive Button */
-.neo-glass-button-destructive {
-  border: 1px solid transparent;
-  background: var(--system-red);
-  color: #ffffff;
-  box-shadow: 0 1px 2px rgba(239, 68, 68, 0.2);
-}
-.neo-glass-button-destructive:hover {
-  opacity: 0.92;
-}
-
-/* Clean Input Field */
 .neo-glass-input {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: var(--bg-paper);
-  border: 1px solid var(--border-color);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  display: flex; align-items: center; width: 100%; min-height: 40px; padding: 0 12px;
+  border-radius: var(--radius-sm); background: var(--bg-subtle); border: 1px solid var(--border-color);
+  transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease, background-color var(--duration-fast) ease;
 }
-.neo-glass-input:focus-within {
-  border-color: var(--system-blue);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+.neo-glass-input:hover { border-color: var(--border-strong); }
+.neo-glass-input:focus-within { background: var(--bg-canvas); border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(var(--system-blue-rgb), 0.2); }
+.neo-glass-input input, .neo-glass-input textarea {
+  flex: 1; width: 100%; border: 0; outline: none; background: transparent;
+  color: var(--text-primary); font-family: var(--font-stack); font-size: 14px; padding: 9px 0;
+}
+.neo-glass-input input::placeholder, .neo-glass-input textarea::placeholder { color: var(--text-tertiary); }
+.neo-glass-input input:focus-visible, .neo-glass-input textarea:focus-visible { outline: none !important; }
+
+@media (max-width: 599.95px) {
+  .neo-glass-card { padding: 16px; }
+  .neo-glass-card-inset { padding: 12px; }
+  /* iOS Safari zooms into inputs under 16px. */
+  .neo-glass-input input, .neo-glass-input textarea { font-size: 16px; }
 }
 
-.neo-glass-input input {
-  flex: 1;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: var(--text-primary);
-  font-family: var(--font-stack);
-  font-size: 0.9rem;
-  width: 100%;
-}
-.neo-glass-input input::placeholder {
-  color: var(--text-secondary);
-  opacity: 0.8;
-}
-
-/* Segmented Control */
-.neo-glass-segmented {
-  display: flex;
-  padding: 3px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.04);
-  border: 1px solid var(--border-color);
-}
-.dark-theme .neo-glass-segmented {
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.neo-glass-segmented-item {
-  flex: 1;
-  padding: 6px 14px;
-  border-radius: 6px;
-  text-align: center;
-  font-weight: 500;
-  font-size: 0.825rem;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  user-select: none;
-}
-.neo-glass-segmented-item.active {
-  background: var(--bg-paper-flat);
-  color: var(--text-primary);
-  font-weight: 600;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
-}
-.dark-theme .neo-glass-segmented-item.active {
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-}
-
-/* Switch */
-.neo-glass-switch {
-  width: 44px;
-  height: 24px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.12);
-  border: 1px solid transparent;
-  cursor: pointer;
-  position: relative;
-  transition: background-color 0.2s ease;
-}
-.dark-theme .neo-glass-switch {
-  background: rgba(255, 255, 255, 0.15);
-}
-.neo-glass-switch.active {
-  background: var(--system-green);
-}
-.neo-glass-switch-handle {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: #ffffff;
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  transition: transform 0.2s ease;
-}
-.neo-glass-switch.active .neo-glass-switch-handle {
-  transform: translateX(20px);
-}
-
-/* Top App Bar */
-.neo-glass-navbar {
-  background: var(--bg-paper);
-  border-bottom: 1px solid var(--border-color);
-  box-shadow: none;
-}
-
-/* Dialog */
-.neo-glass-dialog {
-  background: var(--bg-paper);
-  border: 1px solid var(--border-color);
-  border-radius: 16px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
-}
-
-/* 4. Mobile Layout & Spacing Enhancements */
-@media (max-width: 600px) {
-  .neo-glass-card {
-    padding: 16px !important;
-    border-radius: 12px !important;
-  }
-  .neo-glass-card-inset {
-    padding: 12px !important;
-    border-radius: 10px !important;
-  }
-  .neo-glass-button {
-    padding: 10px 18px !important;
-    font-size: 0.88rem !important;
-    border-radius: 10px !important;
-  }
-  .neo-glass-button-primary {
-    padding: 10px 18px !important;
-    font-size: 0.88rem !important;
-    border-radius: 10px !important;
-  }
-  .neo-glass-input {
-    padding: 10px 12px !important;
-    border-radius: 10px !important;
-  }
-  /* Typography overrides for compact screens */
-  h1, .MuiTypography-h1 {
-    font-size: 2rem !important;
-  }
-  h2, .MuiTypography-h2 {
-    font-size: 1.7rem !important;
-  }
-  h3, .MuiTypography-h3 {
-    font-size: 1.5rem !important;
-  }
-  h4, .MuiTypography-h4 {
-    font-size: 1.3rem !important;
-  }
-  h5, .MuiTypography-h5 {
-    font-size: 1.15rem !important;
-  }
-  h6, .MuiTypography-h6 {
-    font-size: 1.05rem !important;
-  }
-}
-
-/* 5. Printing layouts */
-@media print {
-  body * {
-    visibility: hidden;
-  }
-  html, body {
-    height: auto;
-    overflow: visible;
-  }
-  .printable-area, .printable-area * {
-    visibility: visible;
-  }
-  .printable-area {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    margin: 0;
-    padding: 20px;
-    background: white;
-    color: black;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

@@ -58,29 +58,56 @@ describe('MemberDetailsDialog Multi-Tab Profile View', () => {
           member={mockMember}
           onEdit={vi.fn()}
           onDelete={vi.fn()}
+          directory={[]}
           {...props}
         />
       </ThemeProvider>
     );
   };
 
-  it('renders and defaults to the Bio Tab (Profile Details)', () => {
+  it('opens on the Overview tab and keeps the salvation story under Notes', () => {
     renderDialog();
-    expect(screen.getByText('Brother Kwesi')).toBeInTheDocument();
-    expect(screen.getByText('Bio Details')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Brother Kwesi' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Overview', selected: true })).toBeInTheDocument();
+    expect(screen.getByText('0241112222')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Notes' }));
+    expect(screen.getByText('Salvation story')).toBeInTheDocument();
     expect(screen.getByText(/Accepted Christ during Easter convention/i)).toBeInTheDocument();
+    expect(screen.getByText('preferredService')).toBeInTheDocument();
   }, 15000);
 
-  it('renders Timeline Tab and displays journey audit trail', () => {
+  it('edits the profile and saves the form through onEdit', () => {
+    const onEdit = vi.fn();
+    renderDialog({ onEdit });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit profile' }));
+    const name = screen.getByRole('textbox', { name: /Full name/ });
+    fireEvent.change(name, { target: { value: 'Brother Kwesi Mensah' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
+    expect(onEdit).toHaveBeenCalledWith('123', expect.objectContaining({ name: 'Brother Kwesi Mensah', branch: 'Mallam' }));
+  });
+
+  it('shows a neutral chip on legacy visitor records', () => {
+    renderDialog({ member: { ...mockMember, membershipType: 'visitor' } });
+    expect(screen.getByText('Legacy visitor record')).toBeInTheDocument();
+  });
+
+  it('removes a member from the actions menu', () => {
+    const onDelete = vi.fn();
+    renderDialog({ onDelete });
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    fireEvent.click(screen.getByText('Remove member'));
+    expect(onDelete).toHaveBeenCalledWith('123');
+  });
+
+  it('renders Milestones tab and displays the journey audit trail', () => {
     renderDialog();
-    const timelineTab = screen.getByText('Timeline');
-    fireEvent.click(timelineTab);
+    fireEvent.click(screen.getByRole('tab', { name: 'Milestones' }));
 
     expect(screen.getByText('Joined Church')).toBeInTheDocument();
     expect(screen.getByText('Assigned to Youth Group')).toBeInTheDocument();
   });
 
-  it('renders Timeline Tab with Firestore Timestamp format date safely', () => {
+  it('renders the journey timeline with Firestore Timestamp format date safely', () => {
     const timestampMember = {
       ...mockMember,
       timeline: [
@@ -95,21 +122,20 @@ describe('MemberDetailsDialog Multi-Tab Profile View', () => {
           member={timestampMember}
           onEdit={vi.fn()}
           onDelete={vi.fn()}
+          directory={[]}
         />
       </ThemeProvider>
     );
 
-    const timelineTab = screen.getByText('Timeline');
-    fireEvent.click(timelineTab);
+    fireEvent.click(screen.getByRole('tab', { name: 'Milestones' }));
 
     expect(screen.getByText('Joined Church via Timestamp')).toBeInTheDocument();
     expect(screen.getByText('March 01, 2024')).toBeInTheDocument();
   });
 
-  it('renders Engagement Tab and displays completed classes and gifts', () => {
+  it('renders Milestones tab with completed classes and gifts', () => {
     renderDialog();
-    const engagementTab = screen.getByText('Engagement');
-    fireEvent.click(engagementTab);
+    fireEvent.click(screen.getByRole('tab', { name: 'Milestones' }));
 
     expect(screen.getByText('New Members Class')).toBeInTheDocument();
     expect(screen.getByText('Exhortation')).toBeInTheDocument();
@@ -118,8 +144,7 @@ describe('MemberDetailsDialog Multi-Tab Profile View', () => {
 
   it('renders Family Tab and displays household relationships', () => {
     renderDialog();
-    const familyTab = screen.getByText('Family');
-    fireEvent.click(familyTab);
+    fireEvent.click(screen.getByRole('tab', { name: 'Family' }));
 
     expect(screen.getAllByText('Sister Efua').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Kojo Kwesi')).toBeInTheDocument();
