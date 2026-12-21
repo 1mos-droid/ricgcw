@@ -1,342 +1,163 @@
 import React, { useEffect } from 'react';
-import {
-  Box,
-  Typography,
-  Container,
-  Card,
-  Stack,
-  alpha,
-  useTheme,
-  Divider,
-  Button,
-  Grid
-} from '@mui/material';
-import {
-  Shield,
-  Lock,
-  Eye,
-  FileText,
-  UserCheck,
-  Radio,
-  Bell,
-  Trash2,
-  Mail,
-  Heart,
-  ExternalLink,
-  ChevronLeft
-} from 'lucide-react';
-import { motion } from 'motion/react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import LegalLayout from '../components/content/LegalLayout';
+
+const SECTIONS = [
+  {
+    id: 'overview',
+    title: 'Who we are',
+    body: (
+      <>
+        <p>
+          This Privacy Policy explains how <strong>Rhema Inner Court Gospel Church (Word Assembly Worldwide)</strong> (“RICGCW”, “the Ministry”, “we”, “our” or “us”)
+          collects, stores, uses and protects information across its digital platforms, including the <strong>RICGCW Connect</strong> mobile app (Android and iOS)
+          and the <strong>RICGCW web portal</strong> (https://ricgcw.web.app).
+        </p>
+        <p>We are committed to keeping the trust of our members, partners and visitors by safeguarding personal information and honouring the spiritual confidentiality of our congregation.</p>
+      </>
+    ),
+  },
+  {
+    id: 'collect',
+    title: 'Information we collect',
+    body: (
+      <>
+        <p>We collect only what we need to provide ministry services, spiritual support and community life:</p>
+        <ul>
+          <li><strong>Profile and contact details:</strong> full name, email address, phone number, home address, date of birth, home branch (for example Main Sanctuary, Langma, Mallam, Kokrobitey or Diaspora) and ministry department.</li>
+          <li><strong>Attendance and safety records:</strong> self check-in logs, service attendance and the pickup tag tokens used for children’s check-in.</li>
+          <li><strong>Prayer and spiritual requests:</strong> prayer petitions, thanksgiving testimonies and pastoral counselling notes you submit.</li>
+          <li><strong>Giving:</strong> transaction references, contribution type (tithes, offerings, welfare, missions), dates and amounts. Card details and Mobile Money PINs are handled by PCI-DSS certified payment providers and are never collected or stored on our servers.</li>
+          <li><strong>Technical data:</strong> device model, operating system version, crash reports and connection status, used only to troubleshoot and keep the service reliable.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: 'visitors',
+    title: 'Visitors',
+    body: (
+      <>
+        <p>We do not record the names of people who visit a service.</p>
+        <ul>
+          <li><strong>Anonymous counts:</strong> ushers record visitors only as a number, split into first-time and returning visitors. No name, photo or contact detail is attached to that count.</li>
+          <li><strong>Connect cards are optional:</strong> a visitor who would like us to follow up can fill in a connect card on their own phone. We store only what they choose to enter, such as a first name, a way to reach them, their interests or a prayer request.</li>
+          <li><strong>Who can see them:</strong> connect cards are visible to church staff only. They are kept separate from the member directory and are never used to create a member record.</li>
+          <li><strong>How long we keep them:</strong> connect cards are deleted automatically after 90 days.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: 'pastoral',
+    title: 'Pastoral confidentiality',
+    body: (
+      <>
+        <p>All prayer requests, spiritual petitions and pastoral counselling notes submitted through RICGCW Connect are held in the strictest spiritual and ethical confidence.</p>
+        <p>
+          Requests marked <strong>Confidential</strong> are restricted to Overseer Rev. Nicholas Dobeng and the ordained Pastoral Council for prayer and intercession.
+          We never sell, rent, commercialise or publicly share personal prayer requests.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: 'permissions',
+    title: 'Device permissions',
+    body: (
+      <>
+        <p>The RICGCW Connect mobile app asks for these device permissions to provide its core features:</p>
+        <ul>
+          <li><strong>Foreground service and media playback</strong> (FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK): keeps the 24/7 church radio and sermon audio playing when your screen is locked or you switch apps.</li>
+          <li><strong>Push notifications</strong> (POST_NOTIFICATIONS): tells you when a live broadcast starts and shares service updates, daily scriptures and urgent pastoral announcements. You can turn notifications off at any time in your device settings.</li>
+          <li><strong>Network access</strong> (INTERNET, ACCESS_NETWORK_STATE): loads sermon archives, sends prayer requests, streams radio and keeps your profile in sync.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: 'children',
+    title: 'Children and families',
+    body: (
+      <>
+        <p>
+          Keeping children safe in our sanctuary is a foundational priority. Information about children in the Children’s Court is collected only through
+          verified parents or legal guardians, for safe check-in, age-appropriate grouping and secure pickup tag verification.
+        </p>
+        <p>We do not knowingly collect personal data directly from children under 13 without parental consent.</p>
+      </>
+    ),
+  },
+  {
+    id: 'rights',
+    title: 'Your rights and data deletion',
+    body: (
+      <>
+        <p>In line with international data protection standards and Google Play policy, you are in control of your personal information:</p>
+        <ul>
+          <li><strong>Access and correction:</strong> view and update your profile at any time in the app or web portal.</li>
+          <li><strong>Deletion:</strong> ask us to delete your account, prayer logs, giving history and personal records.</li>
+        </ul>
+        <p><strong>To request account and data deletion</strong>, use any of these:</p>
+        <ol>
+          <li>The online <Link to="/delete-account">account and data deletion request page</Link>.</li>
+          <li>In the mobile app, under <em>Profile &gt; Security &gt; Delete account</em>.</li>
+          <li>Email <a href="mailto:privacy@ricgcw.org">privacy@ricgcw.org</a> with your registered email address and name.</li>
+        </ol>
+        <p>We complete requests within 7 business days.</p>
+      </>
+    ),
+  },
+  {
+    id: 'providers',
+    title: 'Service providers',
+    body: (
+      <>
+        <p>We use established cloud providers that follow strict data security frameworks:</p>
+        <ul>
+          <li><strong>Google Cloud and Firebase:</strong> sign-in, encrypted Cloud Firestore database hosting and crash analytics.</li>
+          <li><strong>Zeno Media:</strong> streaming for the 24/7 church radio broadcast.</li>
+          <li><strong>Payment processors:</strong> licensed banks and mobile money carriers for digital giving.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    id: 'contact',
+    title: 'Contact us',
+    body: (
+      <>
+        <p>If you have questions, feedback or requests about this policy, please contact our administration:</p>
+        <div className="ct-doc-callout" data-tone="brand">
+          <strong>Rhema Inner Court Gospel Church (RICGCW)</strong><br />
+          Administration and IT Data Office, Word Assembly Worldwide<br />
+          Email: <a href="mailto:privacy@ricgcw.org">privacy@ricgcw.org</a> or <a href="mailto:info@ricgcw.org">info@ricgcw.org</a><br />
+          Website: https://ricgcw.web.app<br />
+          Leadership: Overseer Rev. Nicholas Dobeng
+        </div>
+      </>
+    ),
+  },
+];
 
 const PrivacyPolicy = () => {
-  const theme = useTheme();
-  const navigate = useNavigate();
-
   useEffect(() => {
     document.title = 'Privacy Policy | RICGCW';
   }, []);
 
-  const sections = [
-    {
-      icon: <Shield size={22} color={theme.palette.primary.main} />,
-      title: '1. Ministry & Application Overview',
-      content: (
-        <>
-          <Typography variant="body1" paragraph sx={{ lineHeight: 1.8, color: 'text.secondary' }}>
-            This Privacy Policy governs the collection, storage, use, and protection of information across all digital platforms operated by{' '}
-            <strong>Rhema Inner Court Gospel Church (Word Assembly Worldwide)</strong> (referred to as "RICGCW", "the Ministry", "we", "our", or "us"), including the{' '}
-            <strong>RICGCW Connect</strong> mobile application (Android & iOS) and the <strong>RICGCW Web Portal</strong> (https://ricgcw.web.app).
-          </Typography>
-          <Typography variant="body1" paragraph sx={{ lineHeight: 1.8, color: 'text.secondary' }}>
-            We are dedicated to maintaining the trust of our members, partners, and visitors by safeguarding personal information and honoring the spiritual confidentiality of our congregation.
-          </Typography>
-        </>
-      )
-    },
-    {
-      icon: <Eye size={22} color={theme.palette.primary.main} />,
-      title: '2. Information We Collect',
-      content: (
-        <>
-          <Typography variant="body1" paragraph sx={{ lineHeight: 1.8, color: 'text.secondary' }}>
-            We collect only information necessary to deliver ministry services, spiritual support, and community engagement:
-          </Typography>
-          <Box component="ul" sx={{ pl: 3, '& li': { mb: 1.5, color: 'text.secondary', lineHeight: 1.7 } }}>
-            <li>
-              <strong>Profile & Contact Information:</strong> Full name, email address, telephone number, residential address, date of birth, home branch (e.g., Main Sanctuary, Langma, Mallam, Kokrobitey, Diaspora), and ministry department.
-            </li>
-            <li>
-              <strong>Attendance & Safety Records:</strong> Self check-in logs, service attendance records, and child court security pickup tag tokens generated during worship services.
-            </li>
-            <li>
-              <strong>Prayer Petitions & Spiritual Requests:</strong> Prayer petitions, thanksgiving testimonies, and spiritual counseling notes submitted by users.
-            </li>
-            <li>
-              <strong>Stewardship & Kingdom Giving:</strong> Transaction reference logs, contribution categories (Tithes, Offerings, Welfare, Missions), dates, and amounts for member giving history records. <em>Note: Payment card details and Mobile Money PINs are processed securely by PCI-DSS certified payment gateways and are never collected or stored on our servers.</em>
-            </li>
-            <li>
-              <strong>Technical & Diagnostic Data:</strong> Device model, operating system version, crash telemetry, and connection status strictly used to troubleshoot and ensure reliable service.
-            </li>
-          </Box>
-        </>
-      )
-    },
-    {
-      icon: <Lock size={22} color={theme.palette.primary.main} />,
-      title: '3. Pastoral Privilege & Confidentiality',
-      content: (
-        <>
-          <Typography variant="body1" paragraph sx={{ lineHeight: 1.8, color: 'text.secondary' }}>
-            All prayer requests, spiritual petitions, and pastoral counseling notes submitted through RICGCW Connect are held with the highest spiritual and ethical confidentiality.
-          </Typography>
-          <Typography variant="body1" paragraph sx={{ lineHeight: 1.8, color: 'text.secondary' }}>
-            Requests designated as <strong>Confidential</strong> are restricted exclusively to Overseer Rev. Nicholas Dobeng and the ordained Pastoral Council for prayer and spiritual intercession. We never sell, rent, commercialize, or publicly share personal prayer requests with third parties.
-          </Typography>
-        </>
-      )
-    },
-    {
-      icon: <Radio size={22} color={theme.palette.primary.main} />,
-      title: '4. Device Permissions & Background Services',
-      content: (
-        <>
-          <Typography variant="body1" paragraph sx={{ lineHeight: 1.8, color: 'text.secondary' }}>
-            The RICGCW Connect mobile application requests specific device permissions to provide core features:
-          </Typography>
-          <Box component="ul" sx={{ pl: 3, '& li': { mb: 1.5, color: 'text.secondary', lineHeight: 1.7 } }}>
-            <li>
-              <strong>Foreground Service & Media Playback (FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK):</strong> Required to allow continuous streaming of the 24/7 RICGCW live church radio and sermon audio when the screen is locked or while multitasking.
-            </li>
-            <li>
-              <strong>Push Notifications (POST_NOTIFICATIONS):</strong> Used to notify users of live broadcast start times, service updates, daily scriptures, and urgent pastoral announcements. You can enable or disable notifications at any time in device settings.
-            </li>
-            <li>
-              <strong>Network Access (INTERNET, ACCESS_NETWORK_STATE):</strong> Required to retrieve sermon archives, update prayer requests, stream 24/7 radio broadcasts, and synchronize member profile information.
-            </li>
-          </Box>
-        </>
-      )
-    },
-    {
-      icon: <UserCheck size={22} color={theme.palette.primary.main} />,
-      title: '5. Child & Family Safety',
-      content: (
-        <>
-          <Typography variant="body1" paragraph sx={{ lineHeight: 1.8, color: 'text.secondary' }}>
-            Protecting the safety of children in our sanctuary is a foundational priority. Information regarding minors in the Children's Court is collected solely through verified parents or legal guardians for safe check-in, age-appropriate ministry grouping, and secure pickup tag verification.
-          </Typography>
-          <Typography variant="body1" paragraph sx={{ lineHeight: 1.8, color: 'text.secondary' }}>
-            We do not knowingly collect personal data directly from children under 13 without parental consent.
-          </Typography>
-        </>
-      )
-    },
-    {
-      icon: <Trash2 size={22} color={theme.palette.primary.main} />,
-      title: '6. User Rights, Account & Data Deletion',
-      content: (
-        <>
-          <Typography variant="body1" paragraph sx={{ lineHeight: 1.8, color: 'text.secondary' }}>
-            In accordance with international data protection standards and Google Play Store policies, you have full control over your personal information:
-          </Typography>
-          <Box component="ul" sx={{ pl: 3, '& li': { mb: 1.5, color: 'text.secondary', lineHeight: 1.7 } }}>
-            <li><strong>Right of Access & Modification:</strong> You can view and update your profile details at any time in the app or web portal.</li>
-            <li><strong>Right of Deletion:</strong> You can request complete deletion of your account, prayer logs, giving history, and personal records.</li>
-          </Box>
-          <Typography variant="body1" paragraph sx={{ lineHeight: 1.8, color: 'text.secondary' }}>
-            <strong>To request account and data deletion:</strong>
-            <br />
-            1. <strong>Online Deletion Request Portal:</strong> Visit our dedicated <a href="/delete-account" style={{ color: theme.palette.error.main, fontWeight: 800 }}>Account &amp; Data Deletion Request Page</a> to submit an online request.
-            <br />
-            2. <strong>In-App Deletion:</strong> Open the mobile app and submit a deletion request under <em>Profile &gt; Security &gt; Delete Account</em>.
-            <br />
-            3. <strong>Direct Email:</strong> Email our IT &amp; Privacy Team at{' '}
-            <a href="mailto:privacy@ricgcw.org" style={{ color: theme.palette.primary.main, fontWeight: 700 }}>
-              privacy@ricgcw.org
-            </a>{' '}
-            with your registered email address and name. Requests are processed within 7 business days.
-          </Typography>
-        </>
-      )
-    },
-    {
-      icon: <FileText size={22} color={theme.palette.primary.main} />,
-      title: '7. Third-Party Service Providers',
-      content: (
-        <>
-          <Typography variant="body1" paragraph sx={{ lineHeight: 1.8, color: 'text.secondary' }}>
-            We utilize industry-leading cloud providers who adhere to strict data security frameworks:
-          </Typography>
-          <Box component="ul" sx={{ pl: 3, '& li': { mb: 1.5, color: 'text.secondary', lineHeight: 1.7 } }}>
-            <li><strong>Google Cloud & Firebase:</strong> Authentication, encrypted Cloud Firestore database hosting, and crash analytics.</li>
-            <li><strong>Zeno Media / Radio Streaming:</strong> Content delivery network for the 24/7 church radio broadcast.</li>
-            <li><strong>Payment Processors:</strong> Licensed banks and mobile money carriers for digital giving processing.</li>
-          </Box>
-        </>
-      )
-    },
-    {
-      icon: <Mail size={22} color={theme.palette.primary.main} />,
-      title: '8. Contact & Privacy Inquiries',
-      content: (
-        <>
-          <Typography variant="body1" paragraph sx={{ lineHeight: 1.8, color: 'text.secondary' }}>
-            If you have questions, feedback, or requests regarding this Privacy Policy, please reach out to our ministry administration:
-          </Typography>
-          <Box sx={{ p: 2.5, borderRadius: 3, bgcolor: alpha(theme.palette.primary.main, 0.06), border: `1px solid ${alpha(theme.palette.primary.main, 0.15)}` }}>
-            <Typography variant="subtitle1" fontWeight={800} color="primary" gutterBottom>
-              Rhema Inner Court Gospel Church (RICGCW)
-            </Typography>
-            <Typography variant="body2" sx={{ mb: 0.5 }}>
-              <strong>Administration & IT Data Office:</strong> Word Assembly Worldwide
-            </Typography>
-            <Typography variant="body2" sx={{ mb: 0.5 }}>
-              <strong>Email:</strong>{' '}
-              <a href="mailto:privacy@ricgcw.org" style={{ color: theme.palette.primary.main, fontWeight: 700 }}>
-                privacy@ricgcw.org
-              </a>{' '}
-              / <a href="mailto:info@ricgcw.org" style={{ color: theme.palette.primary.main, fontWeight: 700 }}>info@ricgcw.org</a>
-            </Typography>
-            <Typography variant="body2" sx={{ mb: 0.5 }}>
-              <strong>Website:</strong> https://ricgcw.web.app
-            </Typography>
-            <Typography variant="body2">
-              <strong>Leadership:</strong> Overseer Rev. Nicholas Dobeng
-            </Typography>
-          </Box>
-        </>
-      )
-    }
-  ];
-
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: theme.palette.background.default, py: { xs: 4, md: 8 } }}>
-      <Container maxWidth="md">
-        {/* Header Section */}
-        <Box sx={{ mb: 5, textAlign: 'center' }}>
-          <Box
-            component="img"
-            src="/ricgcw.png"
-            alt="RICGCW Logo"
-            sx={{
-              width: 80,
-              height: 80,
-              mb: 2.5,
-              objectFit: 'contain',
-              filter: `drop-shadow(0 4px 12px ${alpha(theme.palette.primary.main, 0.25)})`
-            }}
-          />
-          <Typography variant="overline" color="primary" fontWeight={800} letterSpacing={3}>
-            LEGAL & DATA PROTECTION
-          </Typography>
-          <Typography
-            variant="h3"
-            component="h1"
-            fontWeight={900}
-            sx={{ letterSpacing: '-0.02em', mt: 1, mb: 1.5, fontSize: { xs: '2rem', md: '2.5rem' } }}
-          >
-            Privacy Policy
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
-            Effective & Last Updated: August 2026 • Version 1.0
-          </Typography>
-        </Box>
-
-        {/* Introduction Banner Card */}
-        <Card
-          component={motion.div}
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          sx={{
-            p: { xs: 3, md: 4 },
-            borderRadius: 5,
-            mb: 4,
-            bgcolor: alpha(theme.palette.primary.main, 0.04),
-            border: `1px solid ${alpha(theme.palette.primary.main, 0.15)}`,
-            boxShadow: theme.shadows[4]
-          }}
-        >
-          <Stack direction="row" spacing={2} alignItems="center">
-            <Box
-              sx={{
-                p: 1.5,
-                borderRadius: 3,
-                bgcolor: alpha(theme.palette.primary.main, 0.12),
-                color: theme.palette.primary.main,
-                display: { xs: 'none', sm: 'flex' }
-              }}
-            >
-              <Shield size={32} />
-            </Box>
-            <Box>
-              <Typography variant="h6" fontWeight={800} gutterBottom>
-                Your Privacy & Pastoral Trust
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>
-                At Rhema Inner Court Gospel Church, we treat your personal and spiritual data with reverence and the highest standards of data security and pastoral discretion.
-              </Typography>
-            </Box>
-          </Stack>
-        </Card>
-
-        {/* Policy Sections */}
-        <Stack spacing={3}>
-          {sections.map((sec, idx) => (
-            <Card
-              key={idx}
-              component={motion.div}
-              initial={{ y: 20, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={{ delay: idx * 0.05 }}
-              sx={{
-                p: { xs: 3, md: 4 },
-                borderRadius: 4,
-                border: `1px solid ${theme.palette.divider}`,
-                boxShadow: theme.shadows[2]
-              }}
-            >
-              <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 2.5 }}>
-                <Box
-                  sx={{
-                    p: 1,
-                    borderRadius: 2,
-                    bgcolor: alpha(theme.palette.primary.main, 0.08),
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center'
-                  }}
-                >
-                  {sec.icon}
-                </Box>
-                <Typography variant="h6" fontWeight={800}>
-                  {sec.title}
-                </Typography>
-              </Stack>
-              <Divider sx={{ mb: 2.5, opacity: 0.5 }} />
-              {sec.content}
-            </Card>
-          ))}
-        </Stack>
-
-        {/* Footer info */}
-        <Box sx={{ mt: 8, textAlign: 'center' }}>
-          <Stack direction="row" spacing={1} justifyContent="center" alignItems="center" sx={{ mb: 2 }}>
-            <Heart size={16} fill={theme.palette.error.main} color={theme.palette.error.main} />
-            <Typography variant="body2" fontWeight={800} color="text.secondary">
-              Rhema Inner Court Gospel Church - Sanctuary of Power & Grace
-            </Typography>
-          </Stack>
-          <Button
-            variant="outlined"
-            startIcon={<ChevronLeft size={18} />}
-            onClick={() => navigate('/')}
-            sx={{ borderRadius: 3, textTransform: 'none', fontWeight: 700 }}
-          >
-            Return to Home
-          </Button>
-        </Box>
-      </Container>
-    </Box>
+    <LegalLayout
+      title="Privacy Policy"
+      intro="We treat your personal and spiritual information with care, high security standards and pastoral discretion."
+      meta="Last updated December 2026 · Version 1.1"
+      sections={SECTIONS}
+      footer={(
+        <>
+          <span>Rhema Inner Court Gospel Church Worldwide</span>
+          <span><Link to="/terms-of-service">Terms of Service</Link> · <Link to="/delete-account">Delete my account</Link></span>
+        </>
+      )}
+    />
   );
 };
 

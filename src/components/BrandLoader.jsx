@@ -1,14 +1,17 @@
 import React from 'react';
-import { Box, Typography } from '@mui/material';
-import Loader from './ui/kokonut/Loader';
 
-export default function BrandLoader({ label = 'Preparing your workspace' }) {
+/**
+ * Full-area loading state for auth checks and lazy page chunks.
+ * `delayed` waits ~150ms before appearing so fast loads never flash a loader.
+ */
+export default function BrandLoader({ label = 'Preparing your workspace', delayed = false }) {
   return (
-    <Box role="status" aria-live="polite" sx={{ minHeight: '55dvh', display: 'grid', placeContent: 'center', justifyItems: 'center', gap: 2, p: 3 }}>
-      <Loader title="RICGCW" subtitle={label}>
-        <img src="/ricgcw.png" alt="" width="36" height="36" />
-      </Loader>
-      <Typography variant="caption" color="text.secondary">CHURCH • PEOPLE • PURPOSE</Typography>
-    </Box>
+    <div className={`brand-loader${delayed ? ' brand-loader--delayed' : ''}`} role="status" aria-live="polite">
+      <div className="brand-loader-mark">
+        <img src="/ricgcw.png" alt="" width="32" height="32" />
+      </div>
+      <div className="brand-loader-track" aria-hidden="true"><span /></div>
+      <span className="brand-loader-label">{label}</span>
+    </div>
   );
 }

@@ -1,63 +1,31 @@
 import React from 'react';
-import { CardContent, Typography, Box, List, ListItem, ListItemText, ListItemAvatar, Divider } from '@mui/material';
+import { Activity } from 'lucide-react';
+import Section from '../page/Section';
+import EmptyState from '../page/EmptyState';
 import UserAvatar from '../atoms/UserAvatar';
-import { CupertinoCard } from '../Cupertino';
 
-const RecentActivityFeed = ({ activities = [] }) => {
-
-  return (
-    <CupertinoCard sx={{ height: '100%', p: 0 }}>
-      <CardContent sx={{ p: 0, '&:last-child': { pb: 0 } }}>
-        <Box sx={{ p: 3 }}>
-          <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1rem' }}>
-            Recent Activity
-          </Typography>
-        </Box>
-        <Divider />
-        <List sx={{ p: 0 }}>
-          {activities.map((activity, index) => (
-            <ListItem
-              key={activity.id}
-              divider={index !== activities.length - 1}
-              sx={{
-                px: 3,
-                py: 2,
-              }}
-            >
-              <ListItemAvatar>
-                <UserAvatar name={activity.userName} src={activity.userImage} size={40} />
-              </ListItemAvatar>
-              <ListItemText
-                primary={
-                  <Box component="span" sx={{ fontWeight: 700, fontSize: '0.9rem' }}>
-                    <Box component="span" sx={{ color: 'text.primary', fontWeight: 800 }}>
-                      {activity.userName}
-                    </Box>
-                    {'\u00a0'}{activity.action}{'\u00a0'}
-                    <Box component="span" sx={{ color: 'primary.main', fontWeight: 800 }}>
-                      {activity.target}
-                    </Box>
-                  </Box>
-                }
-                secondary={
-                  <Typography variant="caption" color="text.disabled" sx={{ fontWeight: 600 }}>
-                    {activity.timestamp}
-                  </Typography>
-                }
-              />
-            </ListItem>
-          ))}
-          {activities.length === 0 && (
-            <Box sx={{ p: 4, textAlign: 'center' }}>
-              <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
-                No recent activity recorded
-              </Typography>
-            </Box>
-          )}
-        </List>
-      </CardContent>
-    </CupertinoCard>
-  );
-};
+const RecentActivityFeed = ({ activities = [], title = 'Recent activity' }) => (
+  <Section title={title} padding="none" sx={{ height: '100%' }}>
+    {activities.length === 0 ? (
+      <EmptyState compact icon={Activity} title="No recent activity" description="Changes across the workspace show up here." />
+    ) : (
+      <ul style={{ listStyle: 'none', margin: 0, padding: '4px 0' }}>
+        {activities.map((activity) => (
+          <li key={activity.id} style={{ display: 'flex', gap: 12, alignItems: 'flex-start', padding: '10px 20px' }}>
+            <UserAvatar name={activity.userName} src={activity.userImage} size={32} />
+            <div style={{ minWidth: 0, display: 'grid', gap: 2 }}>
+              <span style={{ fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                <strong style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{activity.userName}</strong>
+                {' '}{activity.action}{' '}
+                <strong style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{activity.target}</strong>
+              </span>
+              <span className="mono" style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>{activity.timestamp}</span>
+            </div>
+          </li>
+        ))}
+      </ul>
+    )}
+  </Section>
+);
 
 export default RecentActivityFeed;

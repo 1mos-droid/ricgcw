@@ -12,7 +12,7 @@ import {
   Stack,
   Typography,
   Skeleton,
-  alpha,
+  Button,
   useTheme
 } from '@mui/material';
 import { Search, X, Filter } from 'lucide-react';
@@ -82,11 +82,11 @@ const SmartFilterBar = ({
 
   if (loading) {
     return (
-      <Box sx={{ width: '100%', mb: 4 }} data-testid="filter-bar-skeleton">
+      <Box sx={{ width: '100%', mb: 2 }} data-testid="filter-bar-skeleton">
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 2 }}>
-          <Skeleton variant="rectangular" height={56} sx={{ borderRadius: 3, flexGrow: 3 }} />
-          <Skeleton variant="rectangular" height={56} sx={{ borderRadius: 3, flexGrow: 1, minWidth: 150 }} />
-          <Skeleton variant="rectangular" height={56} sx={{ borderRadius: 3, flexGrow: 1, minWidth: 150 }} />
+          <Skeleton variant="rounded" height={40} sx={{ flexGrow: 3 }} />
+          <Skeleton variant="rounded" height={40} sx={{ flexGrow: 1, minWidth: 150 }} />
+          <Skeleton variant="rounded" height={40} sx={{ flexGrow: 1, minWidth: 150 }} />
         </Stack>
       </Box>
     );
@@ -96,17 +96,9 @@ const SmartFilterBar = ({
     <Box 
       component="section" 
       aria-label="Data filters" 
-      sx={{ 
-        width: '100%', 
-        mb: 4,
-        p: 2.5,
-        borderRadius: '10px',
-        bgcolor: 'background.paper',
-        border: `1px solid ${theme.palette.divider}`,
-        boxShadow: 'none'
-      }}
+      sx={{ width: '100%', mb: 2 }}
     >
-      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: hasActiveFilters ? 2 : 0 }}>
+      <Stack direction={{ xs: 'column', md: 'row' }} spacing={1} sx={{ mb: hasActiveFilters ? 1.5 : 0 }}>
         {/* Search Input Container */}
         <Box role="search" sx={{ flexGrow: 3, width: '100%' }}>
           <TextField
@@ -118,7 +110,7 @@ const SmartFilterBar = ({
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  <Search size={18} color={theme.palette.primary.main} />
+                  <Search size={16} strokeWidth={1.75} color={theme.palette.text.disabled} />
                 </InputAdornment>
               ),
               endAdornment: localSearch && (
@@ -133,11 +125,7 @@ const SmartFilterBar = ({
                   </IconButton>
                 </InputAdornment>
               ),
-              sx: { 
-                borderRadius: '7px',
-                height: 56,
-                bgcolor: theme.palette.mode === 'light' ? '#fff' : alpha(theme.palette.background.default, 0.4)
-              }
+              sx: { height: 40 }
             }}
           />
         </Box>
@@ -147,7 +135,7 @@ const SmartFilterBar = ({
           <FormControl 
             key={filter.id} 
             sx={{ 
-              minWidth: { xs: '100%', md: 170 },
+              minWidth: { xs: '100%', md: 160 },
               flexGrow: 1 
             }}
           >
@@ -158,13 +146,9 @@ const SmartFilterBar = ({
               value={activeFilters[filter.id] || ''}
               onChange={(e) => onFilterChange(filter.id, e.target.value)}
               label={filter.label}
-              sx={{ 
-                borderRadius: 3.5, 
-                height: 56,
-                bgcolor: theme.palette.mode === 'light' ? '#fff' : alpha(theme.palette.background.default, 0.4)
-              }}
+              sx={{ height: 40 }}
             >
-              <MenuItem value=""><em>All {filter.label}s</em></MenuItem>
+              <MenuItem value="">All {filter.label.toLowerCase()}s</MenuItem>
               {filter.options.map((opt) => (
                 <MenuItem key={opt.value} value={opt.value}>
                   {opt.label}
@@ -183,16 +167,11 @@ const SmartFilterBar = ({
             flexWrap: 'wrap', 
             alignItems: 'center', 
             justifyContent: 'space-between',
-            gap: 2,
-            pt: 2,
-            borderTop: `1px dashed ${alpha(theme.palette.divider, 0.15)}`
+            gap: 1.5,
           }}
         >
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
-            <Filter size={14} style={{ opacity: 0.6 }} />
-            <Typography variant="caption" fontWeight={800} color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: 0.5, mr: 1 }}>
-              Active Filters:
-            </Typography>
+            <Filter size={14} strokeWidth={1.75} color={theme.palette.text.disabled} aria-hidden="true" />
 
             {/* Render search term chip */}
             {localSearch && (
@@ -201,8 +180,6 @@ const SmartFilterBar = ({
                 size="small"
                 onDelete={handleClearSearch}
                 color="primary"
-                variant="outlined"
-                sx={{ fontWeight: 700, borderRadius: 2 }}
               />
             )}
 
@@ -219,41 +196,20 @@ const SmartFilterBar = ({
                   label={`${schema?.label}: ${label}`}
                   size="small"
                   onDelete={() => handleRemoveFilter(filterId)}
-                  color="secondary"
-                  variant="outlined"
-                  sx={{ fontWeight: 700, borderRadius: 2 }}
+                  color="primary"
                 />
               );
             })}
 
             {/* Clear All button */}
-            <Typography 
-              variant="caption" 
-              onClick={onClearFilters}
-              tabIndex={0}
-              role="button"
-              aria-label="Clear all active filters"
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onClearFilters(); }}
-              sx={{ 
-                fontWeight: 900, 
-                color: theme.palette.error.main, 
-                cursor: 'pointer',
-                pl: 1,
-                '&:hover': { textDecoration: 'underline' }
-              }}
-            >
-              Clear All
-            </Typography>
+            <Button size="small" onClick={onClearFilters} aria-label="Clear all active filters">
+              Clear all
+            </Button>
           </Stack>
 
           {/* Results Tracker */}
           {totalResults !== null && (
-            <Typography 
-              variant="body2" 
-              fontWeight={700} 
-              color="text.secondary"
-              aria-live="polite"
-            >
+            <Typography variant="body2" color="text.secondary" aria-live="polite" className="mono">
               Found {totalResults} {totalResults === 1 ? 'result' : 'results'}
             </Typography>
           )}

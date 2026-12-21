@@ -39,7 +39,7 @@ describe('EventsGateway Component', () => {
     // Keep it loading
     getDocs.mockReturnValue(new Promise(() => {}));
     renderComponent();
-    expect(screen.getByText('Syncing ecclesiastical calendar...')).toBeInTheDocument();
+    expect(screen.getByText('Loading upcoming events...')).toBeInTheDocument();
   });
 
   it('renders upcoming events list after load', async () => {
@@ -79,14 +79,14 @@ describe('EventsGateway Component', () => {
     });
   });
 
-  it('calls onProceed when clicking Enter Portal', async () => {
+  it('calls onProceed when clicking Continue to dashboard', async () => {
     getDocs.mockResolvedValue({
       docs: []
     });
 
     renderComponent();
 
-    const proceedButton = await screen.findByRole('button', { name: /Enter Portal/i });
+    const proceedButton = await screen.findByRole('button', { name: /Continue to dashboard/i });
     fireEvent.click(proceedButton);
 
     expect(mockOnProceed).toHaveBeenCalledTimes(1);

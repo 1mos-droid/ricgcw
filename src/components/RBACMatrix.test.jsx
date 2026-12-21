@@ -30,7 +30,7 @@ describe('RBACMatrix Configuration Screen', () => {
   it('renders a grid table with roles and permission keys', () => {
     renderMatrix();
     // Headers
-    expect(screen.getByText('Permissions Matrix')).toBeInTheDocument();
+    expect(screen.getByText('Permissions matrix')).toBeInTheDocument();
     expect(screen.getByText('youth_leader')).toBeInTheDocument();
     
     // Rows
@@ -50,7 +50,7 @@ describe('RBACMatrix Configuration Screen', () => {
     expect(checkbox.checked).toBe(true);
 
     // Save
-    const saveBtn = screen.getByText('Save Permissions');
+    const saveBtn = screen.getByText('Save permissions');
     fireEvent.click(saveBtn);
 
     expect(onSave).toHaveBeenCalled();

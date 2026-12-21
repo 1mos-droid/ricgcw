@@ -126,6 +126,35 @@ service cloud.firestore {
         && data.attendees.size() == 1
         && validAttendee(data.attendees[0]);
     }
+    // Anonymous visitor tally: `visitors: { firstTime, returning }` counts
+    // people without naming them. The public may start a record with exactly
+    // one visitor counted, or add exactly one to one counter.
+    function visitorCount(data, kind) {
+      return data.get('visitors', {}).get(kind, 0);
+    }
+    function validTallyCreate(data) {
+      return data.keys().hasOnly(['date', 'branch', 'createdAt', 'attendees', 'visitors'])
+        && data.keys().hasAll(['date', 'branch', 'createdAt', 'attendees', 'visitors'])
+        && data.date is string && data.date.size() <= 40
+        && data.branch is string && data.branch.size() <= 80
+        && data.createdAt is string && data.createdAt.size() <= 40
+        && data.attendees is list && data.attendees.size() == 0
+        && data.visitors is map
+        && data.visitors.keys().hasOnly(['firstTime', 'returning'])
+        && data.visitors.keys().hasAll(['firstTime', 'returning'])
+        && data.visitors.firstTime is int && data.visitors.returning is int
+        && data.visitors.firstTime + data.visitors.returning == 1
+        && data.visitors.firstTime >= 0 && data.visitors.returning >= 0;
+    }
+    function validTallyIncrement(before, after) {
+      return after.diff(before).affectedKeys().hasOnly(['visitors'])
+        && after.visitors is map
+        && after.visitors.keys().hasOnly(['firstTime', 'returning'])
+        && ((visitorCount(after, 'firstTime') == visitorCount(before, 'firstTime') + 1
+             && visitorCount(after, 'returning') == visitorCount(before, 'returning'))
+            || (visitorCount(after, 'returning') == visitorCount(before, 'returning') + 1
+             && visitorCount(after, 'firstTime') == visitorCount(before, 'firstTime')));
+    }
     function validCheckInAppend(before, after) {
       return after.diff(before).affectedKeys().hasOnly(['attendees'])
         && after.attendees is list
@@ -138,9 +167,13 @@ service cloud.firestore {
     match /attendance/{recordId} {
       allow read, delete: if isStaff();
       allow create: if isStaff()
-        || (isCheckInDay(recordId) && validCheckInCreate(request.resource.data));
+        || (isCheckInDay(recordId)
+            && (validCheckInCreate(request.resource.data)
+                || validTallyCreate(request.resource.data)));
       allow update: if isStaff()
-        || (isCheckInDay(recordId) && validCheckInAppend(resource.data, request.resource.data));
+        || (isCheckInDay(recordId)
+            && (validCheckInAppend(resource.data, request.resource.data)
+                || validTallyIncrement(resource.data, request.resource.data)));
     }
 
     // Names-only roster published by staff for the public check-in search.
@@ -148,6 +181,55 @@ service cloud.firestore {
       allow get: if true;
       allow list: if isStaff();
       allow write: if isStaff();
+    }
+
+    // ---------------------------------------------------------------------
+    // visitor_connections: opt-in connect cards from /welcome
+    // ---------------------------------------------------------------------
+    // Kept apart from members and the public directory. The public may only
+    // create a card; it never reads one back. expiresAt drives a TTL policy
+    // (about 90 days), so the window is pinned here.
+    function optText(data, key, max) {
+      return !(key in data)
+        || (data[key] is string && data[key].size() <= max && data[key].trim().size() > 0);
+    }
+    function validConnectCard(data) {
+      return data.keys().hasOnly([
+          'firstName', 'contact', 'contactPreference', 'interests', 'prayerRequest',
+          'visitType', 'consent', 'status', 'createdAt', 'expiresAt'])
+        && data.keys().hasAll(['visitType', 'consent', 'status', 'createdAt', 'expiresAt'])
+        && optText(data, 'firstName', 40)
+        && optText(data, 'contact', 120)
+        && optText(data, 'prayerRequest', 1000)
+        && (!('contactPreference' in data)
+            || data.contactPreference in ['call', 'text', 'whatsapp', 'email'])
+        && (!('interests' in data)
+            || (data.interests is list
+                && data.interests.size() <= 6
+                && data.interests.toSet().size() == data.interests.size()
+                && ['membership', 'pastor', 'prayer', 'groups', 'serving', 'children']
+                     .hasAll(data.interests)))
+        && data.visitType in ['first', 'returning']
+        && data.consent == true
+        && data.status == 'new'
+        && data.createdAt is timestamp && data.createdAt == request.time
+        && data.expiresAt is timestamp
+        && data.expiresAt > request.time + duration.value(89, 'd')
+        && data.expiresAt < request.time + duration.value(91, 'd');
+    }
+
+    match /visitor_connections/{cardId} {
+      allow create: if validConnectCard(request.resource.data);
+      allow read, delete: if isStaff();
+      // Staff record follow-up only; the card's content stays as submitted.
+      allow update: if isStaff()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'followedUpBy', 'followedUpAt'])
+        && request.resource.data.status in ['new', 'followed_up']
+        && request.resource.data.get('followedUpBy', '') is string
+        && request.resource.data.get('followedUpBy', '').size() <= 320
+        && (request.resource.data.get('followedUpAt', null) == null
+            || request.resource.data.followedUpAt is timestamp);
     }
 
     // ---------------------------------------------------------------------

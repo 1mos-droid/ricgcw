@@ -23,12 +23,10 @@ export const CupertinoListSection = ({ header, children, footer, sx = {} }) => {
           variant="subtitle2" 
           sx={{ 
             color: 'var(--text-secondary)', 
-            fontSize: '0.72rem', 
-            textTransform: 'uppercase', 
+            fontSize: '0.8125rem', 
             px: 1.5, 
             mb: 1,
             fontWeight: 600,
-            letterSpacing: 0.5,
             fontFamily: 'var(--font-stack)'
           }}
         >
@@ -74,22 +72,23 @@ export const CupertinoListTile = ({
       sx={{
         display: 'flex',
         alignItems: 'center',
-        py: 1.5,
+        minHeight: 52,
+        py: 1,
         px: 2,
         cursor: onClick ? 'pointer' : 'default',
         borderBottom: divider ? '1px solid var(--border-color-darker)' : 'none',
         transition: 'background-color 0.15s ease',
         '&:hover': onClick ? {
-          backgroundColor: 'rgba(0,0,0,0.02)'
+          backgroundColor: 'var(--bg-hover)'
         } : {}
       }}
     >
       {Leading && (
-        <Box sx={{ mr: 2, display: 'flex', alignItems: 'center', color: 'var(--system-blue)' }}>
+        <Box sx={{ mr: 2, display: 'flex', alignItems: 'center', color: 'var(--color-primary)' }}>
           {Leading}
         </Box>
       )}
-      <Box sx={{ flexGrow: 1 }}>
+      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
         <Typography 
           variant="body1" 
           sx={{ 

@@ -1,12 +1,26 @@
 import React from 'react';
-import { Plus, ArrowUpRight, CalendarDays } from 'lucide-react';
-import { Box, Button } from '@mui/material';
-import SlideTextButton from '../ui/kokonut/SlideTextButton';
-import RevealText from '../ui/smooth/RevealText';
+import { Button } from '@mui/material';
+import { Plus, ClipboardCheck, CalendarDays } from 'lucide-react';
+import PageHeader from '../page/PageHeader';
+import StatusChip from '../page/StatusChip';
 
 export default function WorkspaceOverviewHeader({ greeting, name, department, date, onAddMember, onAttendance }) {
-  return <Box className="workspace-overview-header">
-    <div><span className="eyebrow">Church overview</span><h2><RevealText>{greeting + ', ' + name + '.'}</RevealText></h2><p>A clear view of your people, ministry, and the week ahead.</p><span className="workspace-location"><span />{department}</span></div>
-    <div className="workspace-header-actions"><span className="workspace-date"><CalendarDays size={14} />{date}</span><div><Button onClick={onAttendance} endIcon={<ArrowUpRight size={15} />}>Take attendance</Button><SlideTextButton variant="contained" onClick={onAddMember} startIcon={<Plus size={16} />}>Add Member</SlideTextButton></div></div>
-  </Box>;
+  return (
+    <PageHeader
+      title={`${greeting}, ${name}`}
+      description={(
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <CalendarDays size={14} strokeWidth={1.75} aria-hidden="true" />
+          {date}
+        </span>
+      )}
+      meta={department ? <StatusChip tone="brand" label={department} /> : null}
+      actions={(
+        <>
+          <Button variant="outlined" onClick={onAttendance} startIcon={<ClipboardCheck size={16} strokeWidth={1.75} />}>Take attendance</Button>
+          <Button variant="contained" onClick={onAddMember} startIcon={<Plus size={16} strokeWidth={2} />}>Add member</Button>
+        </>
+      )}
+    />
+  );
 }

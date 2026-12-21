@@ -1,16 +1,43 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Alert, Box, Button, CircularProgress, Container, IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { ArrowRight, Moon, Sun, LockKeyhole } from 'lucide-react';
+import { Alert, Box, Button, CircularProgress, IconButton, MenuItem, TextField } from '@mui/material';
+import { ArrowLeft, ArrowRight, Info, Moon, Sun } from 'lucide-react';
 import SlideTextButton from '../components/ui/kokonut/SlideTextButton';
 import RevealText from '../components/ui/smooth/RevealText';
 import ContinuousTabs from '../components/ui/watermelon/ContinuousTabs';
 import PasswordInput from '../components/ui/rare/PasswordInput';
+import AuthBrandPanel from '../components/auth/AuthBrandPanel';
 import { useAuth } from '../context/AuthContext';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { useColorMode } from '../theme';
+import '../components/auth/auth.css';
 
 const BRANCHES = ['Mallam', 'Langma', 'Kokrobitey', 'Diaspora', 'Overseer'];
+const ICON = { size: 18, strokeWidth: 1.75 };
+
+const COPY = {
+  signin: {
+    doc: 'Sign in',
+    title: 'Welcome back',
+    description: 'Sign in to your church workspace.',
+    submit: 'Sign in',
+    hover: 'Open your workspace',
+  },
+  signup: {
+    doc: 'Create account',
+    title: 'Create your account',
+    description: 'Members and workers join here. An administrator approves staff access.',
+    submit: 'Create account',
+    hover: 'Join your church workspace',
+  },
+  reset: {
+    doc: 'Reset password',
+    title: 'Reset your password',
+    description: 'Enter the email you signed up with and we’ll send you a reset link.',
+    submit: 'Send reset link',
+    hover: 'Send my reset link',
+  },
+};
 
 export default function Login() {
   const navigate = useNavigate();
@@ -24,14 +51,18 @@ export default function Login() {
   const [form, setForm] = useState({ email: '', password: '', name: '', branch: 'Mallam' });
   const isSignup = view === 'signup';
   const isReset = view === 'reset';
+  const copy = COPY[view];
+
   useEffect(() => {
-    document.title = `${isReset ? 'Reset Password' : isSignup ? 'Create Account' : 'Sign In'} | RICGCW`;
-  }, [isReset, isSignup]);
+    document.title = `${copy.doc} | RICGCW`;
+  }, [copy.doc]);
   useEffect(() => {
     if (isAuthenticated) navigate('/');
   }, [isAuthenticated, navigate]);
+
   const changeView = (next) => { setView(next); setError(''); setSuccess(''); };
   const update = (key) => (event) => setForm((previous) => ({ ...previous, [key]: event.target.value }));
+
   const submit = async (event) => {
     event.preventDefault();
     setError(''); setSuccess(''); setLoading(true);
@@ -51,48 +82,128 @@ export default function Login() {
     } catch (err) { setError(err.message || 'Unable to continue. Please try again.'); }
     finally { setLoading(false); }
   };
+
   return (
-    <Box className="auth-page">
-      <Box component="aside" className="auth-visual">
-        <div className="auth-photo" role="img" aria-label="Sunlight through stained glass in a church sanctuary" />
-        <div className="auth-visual-shade" />
-        <div className="auth-visual-top">
-          <div className="auth-brand"><img src="/ricgcw.png" alt="" width="48" height="48" /><span>RICGCW<small>Church Management</small></span></div>
-          <span className="auth-edition">Faith in action.</span>
-        </div>
-        <div className="auth-visual-copy">
-          <span className="eyebrow light">A shared faith. A connected church.</span>
-          <h2><RevealText>People at the heart.</RevealText><br /><em>Purpose in every step.</em></h2>
-          <p>One place to care for our community, serve our ministries, and grow together.</p>
-        </div>
-        <div className="auth-visual-bottom"><span>“Let all things be done decently and in order.”<small>1 Corinthians 14:40 · KJV</small></span><span className="auth-index">01 / RICGCW</span></div>
-      </Box>
-      <Box component="main" className="auth-panel">
-        <header className="auth-panel-top"><span>RICGCW PORTAL</span><IconButton aria-label={'Switch to ' + (mode === 'dark' ? 'light' : 'dark') + ' mode'} onClick={toggleColorMode}>{mode === 'dark' ? <Sun size={19} /> : <Moon size={19} />}</IconButton></header>
-        <Container maxWidth="xs" className="auth-form-wrap">
-          <div className="auth-mobile-brand"><img src="/ricgcw.png" alt="" width="38" height="38" /><span>RICGCW<small>Your church, connected.</small></span></div>
-          <span className="eyebrow">Member & ministry access</span>
-          <Typography component="h1" className="auth-title"><RevealText key={view}>{isReset ? 'A fresh start.' : isSignup ? 'You belong here.' : 'Good to have you here.'}</RevealText></Typography>
-          <Typography className="auth-description">{isReset ? 'Password Recovery & Activation Portal' : isSignup ? 'Member & Worker Account Request' : 'Ministry & Leadership Portal'}</Typography>
-          {!isReset && <ContinuousTabs value={view} onChange={changeView} disabled={loading} label="Account access" tabs={[{ id: 'signin', label: 'Sign in' }, { id: 'signup', label: 'Create account' }]} />}
-          <Box component="form" onSubmit={submit} aria-busy={loading} className="auth-form">
-            <Stack spacing={2.5}>
-              {error && <Alert severity="error">{error}</Alert>}
-              {success && <Alert severity="success">{success}</Alert>}
-              {isReset && <Typography variant="body2" color="text.secondary">Enter your registered email address. We’ll send you a link to reset your password.</Typography>}
-              {isSignup && <TextField disabled={loading} label="Full name" placeholder="Full Name" autoComplete="name" required value={form.name} onChange={update('name')} />}
-              {isSignup && <TextField disabled={loading} select label="Branch" value={form.branch} onChange={update('branch')}>{BRANCHES.map((branch) => <MenuItem key={branch} value={branch}>{branch}</MenuItem>)}</TextField>}
-              <TextField disabled={loading} label="Email address" placeholder="Email Address" type="email" autoComplete="email" required value={form.email} onChange={update('email')} />
-              {!isReset && <PasswordInput disabled={loading} label="Password" placeholder="Password" autoComplete={isSignup ? 'new-password' : 'current-password'} required strength={isSignup} value={form.password} onChange={update('password')} />}
-              {!isReset && <Button disabled={loading} className="auth-forgot" onClick={() => changeView('reset')}>Forgot password?</Button>}
-              <SlideTextButton type="submit" variant="contained" size="large" disabled={loading} className="auth-submit" hoverText={isReset ? 'Send my reset link' : isSignup ? 'Join your church workspace' : 'Open your workspace'} endIcon={loading ? <CircularProgress size={18} color="inherit" /> : <ArrowRight size={18} />}>{isReset ? 'Send Reset Link' : isSignup ? 'Create account' : 'Sign In'}</SlideTextButton>
-              {isReset && <Button disabled={loading} onClick={() => changeView('signin')}>← Return to Sign In</Button>}
-            </Stack>
+    <div className="auth2">
+      <AuthBrandPanel />
+
+      <div className="auth2-top">
+        <IconButton
+          className="auth2-toggle"
+          aria-label={'Switch to ' + (mode === 'dark' ? 'light' : 'dark') + ' mode'}
+          onClick={toggleColorMode}
+        >
+          {mode === 'dark' ? <Sun {...ICON} /> : <Moon {...ICON} />}
+        </IconButton>
+      </div>
+
+      <main className="auth2-main">
+        <div className="auth2-form-wrap">
+          <header className="auth2-head">
+            <h1 className="auth2-title"><RevealText key={view}>{copy.title}</RevealText></h1>
+            <p className="auth2-desc">{copy.description}</p>
+          </header>
+
+          {!isReset && (
+            <div className="auth2-tabs">
+              <ContinuousTabs
+                value={view}
+                onChange={changeView}
+                disabled={loading}
+                label="Account access"
+                tabs={[{ id: 'signin', label: 'Sign in' }, { id: 'signup', label: 'Create account' }]}
+              />
+            </div>
+          )}
+
+          <Box component="form" onSubmit={submit} aria-busy={loading} className="auth2-form">
+            {error && <Alert severity="error">{error}</Alert>}
+            {success && <Alert severity="success">{success}</Alert>}
+
+            {isSignup && (
+              <TextField
+                disabled={loading}
+                label="Full name"
+                placeholder="First and last name"
+                autoComplete="name"
+                required
+                value={form.name}
+                onChange={update('name')}
+              />
+            )}
+            {isSignup && (
+              <TextField disabled={loading} select label="Branch" value={form.branch} onChange={update('branch')}>
+                {BRANCHES.map((branch) => <MenuItem key={branch} value={branch}>{branch}</MenuItem>)}
+              </TextField>
+            )}
+            <TextField
+              disabled={loading}
+              label="Email address"
+              placeholder="name@example.com"
+              type="email"
+              autoComplete="email"
+              inputMode="email"
+              required
+              value={form.email}
+              onChange={update('email')}
+            />
+            {!isReset && (
+              <PasswordInput
+                key={view}
+                disabled={loading}
+                label="Password"
+                placeholder={isSignup ? 'At least 8 characters' : 'Your password'}
+                autoComplete={isSignup ? 'new-password' : 'current-password'}
+                required
+                strength={isSignup}
+                value={form.password}
+                onChange={update('password')}
+              />
+            )}
+            {view === 'signin' && (
+              <div className="auth2-row">
+                <Button disabled={loading} className="auth2-link" onClick={() => changeView('reset')}>Forgot password?</Button>
+              </div>
+            )}
+
+            <SlideTextButton
+              type="submit"
+              variant="contained"
+              size="large"
+              fullWidth
+              disabled={loading}
+              aria-busy={loading}
+              className="auth2-submit"
+              hoverText={copy.hover}
+              endIcon={loading ? <CircularProgress size={18} color="inherit" /> : <ArrowRight {...ICON} />}
+            >
+              {copy.submit}
+            </SlideTextButton>
+
+            {isSignup && (
+              <p className="auth2-note">
+                <Info size={14} strokeWidth={1.75} aria-hidden="true" />
+                We’ll email you a link to verify your address. Staff roles unlock after an administrator approves them.
+              </p>
+            )}
+            {isReset && (
+              <Button disabled={loading} className="auth2-back" startIcon={<ArrowLeft {...ICON} />} onClick={() => changeView('signin')}>
+                Back to sign in
+              </Button>
+            )}
           </Box>
-          <div className="auth-trust"><LockKeyhole size={14} /><span>Your church account. Securely connected.</span></div>
-        </Container>
-        <footer className="auth-footer"><span>© {new Date().getFullYear()} RICGCW</span><div><Link to="/privacy-policy">Privacy</Link><Link to="/terms-of-service">Terms</Link><a href="https://rareui.com" target="_blank" rel="noreferrer">UI credits</a></div></footer>
-      </Box>
-    </Box>
+
+        </div>
+
+        <footer className="auth2-footer">
+          <span>© {new Date().getFullYear()} RICGCW</span>
+          <nav aria-label="Legal">
+            <Link to="/privacy-policy">Privacy</Link>
+            <Link to="/terms-of-service">Terms</Link>
+            <a href="https://rareui.com" target="_blank" rel="noreferrer">UI credits</a>
+          </nav>
+        </footer>
+      </main>
+    </div>
   );
 }

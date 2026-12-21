@@ -1,258 +1,166 @@
-import React, { useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import {
-  Box,
-  Typography,
-  List,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Stack,
-  alpha,
-  useTheme,
-  Badge,
-  Collapse,
-} from '@mui/material';
-import ExpandLess from '@mui/icons-material/ExpandLess';
-import ExpandMore from '@mui/icons-material/ExpandMore';
-import { motion } from 'motion/react';
-import TerminalIcon from '@mui/icons-material/Terminal';
+import { Tooltip } from '@mui/material';
+import { ChevronDown, ChevronsUpDown, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
 import UserAvatar from '../atoms/UserAvatar';
+import { NAV_ITEMS, NAV_GROUPS, OPEN_SEARCH_EVENT, isPathActive } from './navConfig';
+import { prefetchRoute } from '../../routes/pageImports';
 
-const DOMAIN_GROUPS = {
-  'Core Operations': ['Dashboard', 'Members', 'Attendance', 'Financials'],
-  'Ministry & Media': ['Events', 'Bible Studies', 'Live Bible', 'Gallery'],
-  'Insights & Admin': ['Reports', 'Graph', 'Users', 'Quick Switch', 'Settings', 'Help', 'Developer']
+const ROLE_LABELS = {
+  developer: 'Developer',
+  admin: 'Administrator',
+  branch_admin: 'Branch admin',
+  minister: 'Minister',
+  member: 'Member',
+  guest: 'Guest',
 };
 
-const SidebarNav = ({ 
-  navItems = [], 
-  user, 
-  userRole, 
-  onProfileClick 
+// Items passed in without a group (e.g. from older callers) inherit it from NAV_ITEMS.
+const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+
+const groupOf = (item) => item.group ?? NAV_ITEMS.find((nav) => nav.path === item.path)?.group;
+
+const NavLink = ({ item, active, collapsed }) => {
+  const link = (
+    <Link
+      to={item.path}
+      className="sidebar-link"
+      aria-current={active ? 'page' : undefined}
+      aria-label={collapsed ? item.text : undefined}
+      onMouseEnter={() => prefetchRoute(item.path)}
+      onFocus={() => prefetchRoute(item.path)}
+    >
+      {item.icon}
+      <span className="sidebar-link-label">{item.text}</span>
+    </Link>
+  );
+  return (
+    <li>
+      {collapsed ? <Tooltip title={item.text} placement="right" arrow={false}>{link}</Tooltip> : link}
+    </li>
+  );
+};
+
+/**
+ * Desktop navigation rail. Role filtering happens upstream (Layout passes the
+ * already-filtered `navItems`); this component only groups and renders them.
+ */
+const SidebarNav = ({
+  navItems = [],
+  user,
+  userRole,
+  onProfileClick,
+  collapsed = false,
+  onToggleCollapsed,
+  workspaceLabel = 'Main Sanctuary',
 }) => {
-  const theme = useTheme();
   const location = useLocation();
+  const baseId = useId();
+  const [closedGroups, setClosedGroups] = useState({});
 
-  const [openDomains, setOpenDomains] = useState({
-    'Core Operations': true,
-    'Ministry & Media': true,
-    'Insights & Admin': true,
-  });
-
-  const toggleDomain = (domain) => {
-    setOpenDomains((prev) => ({
-      ...prev,
-      [domain]: !prev[domain],
-    }));
-  };
-
-  // Group the provided navItems into their respective domains
-  const groupedNavs = React.useMemo(() => {
-    const groups = {
-      'Core Operations': [],
-      'Ministry & Media': [],
-      'Insights & Admin': []
-    };
-
-    navItems.forEach(item => {
-      // Find which group contains this nav item
-      let foundGroup = false;
-      for (const [groupName, itemNames] of Object.entries(DOMAIN_GROUPS)) {
-        if (itemNames.includes(item.text)) {
-          groups[groupName].push(item);
-          foundGroup = true;
-          break;
-        }
-      }
-      // Fallback to Core Operations if not matched
-      if (!foundGroup) {
-        groups['Core Operations'].push(item);
-      }
+  const { groups, pinned } = useMemo(() => {
+    const byGroup = Object.fromEntries(NAV_GROUPS.map((name) => [name, []]));
+    const footer = [];
+    navItems.forEach((item) => {
+      const group = groupOf(item);
+      if (group && byGroup[group]) byGroup[group].push(item);
+      else footer.push(item);
     });
-
-    return groups;
+    return { groups: byGroup, pinned: footer };
   }, [navItems]);
 
+  const toggleGroup = (name) => setClosedGroups((prev) => ({ ...prev, [name]: !prev[name] }));
+  const isMimicking = Boolean(localStorage.getItem('mimicData'));
+  const displayName = user?.name || user?.email || 'User';
+
   return (
-    <Box className="workspace-sidebar" sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      {/* Header Logo */}
-      <Box sx={{ display: 'flex', alignItems: 'center', padding: theme.spacing(0, 3), height: 72, borderBottom: '1px solid var(--border-color)', justifyContent: 'space-between' }}>
-        <Stack direction="row" alignItems="center" spacing={2}>
-          <Box
-            component="img"
-            src="/ricgcw.png"
-            alt="Rhema Inner Court Gospel Church Worldwide (RICGCW) Logo"
-            sx={{
-              width: 36,
-              height: 36,
-              objectFit: 'contain'
-            }}
-          />
-          <Box>
-            <Typography variant="subtitle1" fontWeight={700} lineHeight={1.2} sx={{ color: theme.palette.text.primary }}>
-              RICGCW
-            </Typography>
-            <Typography variant="caption" color="text.secondary" fontWeight={500} sx={{ letterSpacing: '0.02em', fontSize: '0.65rem', display: 'block' }}>
-              Church Management
-            </Typography>
-          </Box>
-        </Stack>
-      </Box>
-      
-      {/* Navigation Domains List */}
-      <Box sx={{ flexGrow: 1, overflowY: 'auto', px: 1.5, py: 2 }}>
-        {Object.entries(groupedNavs).map(([domainName, items]) => {
-          if (items.length === 0) return null;
+    <nav className="sidebar" data-collapsed={collapsed} aria-label="Main navigation">
+      <div className="sidebar-head">
+        <Link to="/" className="sidebar-brand" aria-label="RICGCW home" onMouseEnter={() => prefetchRoute('/')}>
+          <span className="sidebar-brand-mark"><img src="/ricgcw.png" alt="" width="22" height="22" /></span>
+          <span className="sidebar-brand-text">
+            <strong>RICGCW</strong>
+            <span>{workspaceLabel}</span>
+          </span>
+        </Link>
+        <Tooltip title={collapsed ? 'Search' : ''} placement="right">
+          <button
+            type="button"
+            className="sidebar-search"
+            aria-label="Search pages and members"
+            aria-keyshortcuts="Control+K Meta+K"
+            onClick={() => window.dispatchEvent(new CustomEvent(OPEN_SEARCH_EVENT))}
+          >
+            <Search size={16} strokeWidth={1.75} aria-hidden="true" />
+            <span>Search</span>
+            <kbd className="kbd">{IS_MAC ? '⌘K' : 'Ctrl K'}</kbd>
+          </button>
+        </Tooltip>
+      </div>
 
-          const isDomainOpen = openDomains[domainName];
-
+      <div className="sidebar-scroll">
+        {NAV_GROUPS.map((name) => {
+          const items = groups[name];
+          if (!items.length) return null;
+          const listId = `${baseId}-${name.replace(/\W+/g, '-')}`;
+          const isOpen = !closedGroups[name];
           return (
-            <Box key={domainName} sx={{ mb: 1.5 }}>
-              {/* Group Header Button */}
-              <ListItemButton
-                onClick={() => toggleDomain(domainName)}
-                sx={{
-                  py: 0.75,
-                  px: 1.5,
-                  borderRadius: 1.5,
-                  justifyContent: 'space-between',
-                  '&:hover': {
-                    bgcolor: alpha(theme.palette.text.primary, 0.03)
-                  }
-                }}
+            <div className="sidebar-group" key={name}>
+              <button
+                type="button"
+                className="sidebar-group-toggle"
+                aria-expanded={isOpen}
+                aria-controls={listId}
+                onClick={() => toggleGroup(name)}
               >
-                <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600, fontSize: '0.7rem', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
-                  {domainName}
-                </Typography>
-                {isDomainOpen ? <ExpandLess sx={{ fontSize: 15, color: 'text.secondary' }} /> : <ExpandMore sx={{ fontSize: 15, color: 'text.secondary' }} />}
-              </ListItemButton>
-
-              {/* Group Body (Collapsible) */}
-              <Collapse in={isDomainOpen} timeout="auto" unmountOnExit>
-                <List sx={{ pl: 0, mt: 0.25 }}>
-                  {items.map((item) => {
-                    const isActive = location.pathname === item.path;
-                    return (
-                      <ListItemButton 
-                        key={item.text}
-                        component={Link} 
-                        to={item.path} 
-                        selected={isActive}
-                        aria-current={isActive ? 'page' : undefined}
-                        sx={{
-                          minHeight: 44,
-                          py: 0,
-                          px: 1.5,
-                          borderRadius: '8px',
-                          borderLeft: isActive ? '3px solid var(--system-blue)' : '3px solid transparent',
-                          transition: 'background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease',
-                          '&.Mui-selected': {
-                            bgcolor: alpha(theme.palette.primary.main, 0.08),
-                            color: theme.palette.primary.main,
-                            boxShadow: 'none',
-                            borderLeft: '3px solid var(--system-blue)',
-                            '& .MuiListItemIcon-root': { color: theme.palette.primary.main },
-                            '&:hover': {
-                              bgcolor: alpha(theme.palette.primary.main, 0.12),
-                            }
-                          },
-                          '&:hover': {
-                            bgcolor: 'rgba(0, 0, 0, 0.03)',
-                            color: theme.palette.text.primary
-                          }
-                        }}
-                      >
-                        <ListItemIcon sx={{ minWidth: 32, color: isActive ? theme.palette.primary.main : 'text.secondary' }}>
-                          {React.cloneElement(item.icon, { sx: { fontSize: 20 } })}
-                        </ListItemIcon>
-                        <ListItemText 
-                          primary={item.text} 
-                          primaryTypographyProps={{ 
-                            fontWeight: isActive ? 600 : 500, 
-                            fontSize: '0.85rem',
-                            letterSpacing: '0em'
-                          }} 
-                        />
-                      </ListItemButton>
-                    );
-                  })}
-                </List>
-              </Collapse>
-            </Box>
+                <span>{name}</span>
+                <ChevronDown size={13} strokeWidth={2} aria-hidden="true" />
+              </button>
+              <ul className="sidebar-list" id={listId} hidden={!isOpen}>
+                {items.map((item) => (
+                  <NavLink key={item.path} item={item} collapsed={collapsed} active={isPathActive(location.pathname, item.path)} />
+                ))}
+              </ul>
+            </div>
           );
         })}
-      </Box>
+      </div>
 
-      {/* User Profile in Sidebar Footer */}
-      <Box sx={{ p: 2, borderTop: '1px solid var(--border-color)' }}>
-        {(userRole === 'admin' || userRole === 'developer') && (
-          <Box 
-            sx={{ 
-              mb: 1.5, p: 1.25, borderRadius: '8px', 
-              display: 'flex',
-              alignItems: 'center',
-              gap: 1.25,
-              bgcolor: 'rgba(0,0,0,0.02)',
-              border: '1px solid var(--border-color)',
-            }}
-          >
-            <Box sx={{ p: 0.75, borderRadius: 1, bgcolor: userRole === 'developer' ? theme.palette.secondary.main : theme.palette.primary.main, color: '#fff' }}>
-              <TerminalIcon sx={{ fontSize: 16 }} />
-            </Box>
-            <Box>
-              <Typography variant="caption" fontWeight={600} color={userRole === 'developer' ? "secondary" : "primary"} sx={{ display: 'block', textTransform: 'uppercase', fontSize: '0.625rem', letterSpacing: '0.04em' }}>
-                {localStorage.getItem('mimicData') ? 'Mimicking' : 'Dev Mode'}
-              </Typography>
-              <Typography variant="body2" fontWeight={600} sx={{ color: 'var(--text-primary)', fontSize: '0.78rem' }}>
-                {userRole === 'developer' ? 'Master Access' : 'Authorized'}
-              </Typography>
-            </Box>
-          </Box>
+      <div className="sidebar-footer">
+        {pinned.length > 0 && (
+          <ul className="sidebar-list">
+            {pinned.map((item) => (
+              <NavLink key={item.path} item={item} collapsed={collapsed} active={isPathActive(location.pathname, item.path)} />
+            ))}
+          </ul>
         )}
-        <Box 
-          sx={{ 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: 1.5, 
-            p: 1.25, 
-            borderRadius: '8px', 
-            cursor: 'pointer',
-            border: '1px solid var(--border-color)',
-            bgcolor: 'var(--bg-paper)',
-            boxShadow: 'var(--neo-shadow-out)',
-            transition: 'border-color 0.15s ease',
-            '&:hover': { 
-              borderColor: alpha(theme.palette.primary.main, 0.4)
-            }
-          }}
-          onClick={onProfileClick}
-        >
-          <Badge 
-            overlap="circular" 
-            anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
-            variant="dot"
-            color={localStorage.getItem('mimicData') ? "warning" : "success"}
-            sx={{ '& .MuiBadge-badge': { width: 10, height: 10, borderRadius: '50%', border: `2px solid var(--bg-paper-flat)` } }}
-          >
-            <UserAvatar name={user?.name || user?.email || 'User'} size={38} />
-          </Badge>
-          <Box sx={{ flexGrow: 1, overflow: 'hidden' }}>
-            <Typography variant="body2" fontWeight={600} noWrap sx={{ color: 'var(--text-primary)', fontSize: '0.85rem' }}>{user?.name || 'User'}</Typography>
-            <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block', fontWeight: 500, textTransform: 'uppercase', fontSize: '0.65rem' }}>{userRole}</Typography>
-          </Box>
-        </Box>
-        <Box sx={{ mt: 1.5, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 1 }}>
-          <Link to="/privacy-policy" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontSize: '0.7rem', fontWeight: 500 }}>
-            Privacy Policy
-          </Link>
-          <Typography component="span" sx={{ color: 'var(--text-secondary)', opacity: 0.4, fontSize: '0.7rem' }}>•</Typography>
-          <Link to="/terms-of-service" style={{ color: 'var(--text-secondary)', textDecoration: 'none', fontSize: '0.7rem', fontWeight: 500 }}>
-            Terms of Service
-          </Link>
-        </Box>
-      </Box>
-    </Box>
+
+        {isMimicking && <div className="sidebar-mimic" role="status">Viewing as another user</div>}
+
+        <button type="button" className="sidebar-user" onClick={onProfileClick} aria-label={`Account menu for ${displayName}`}>
+          <UserAvatar name={displayName} size={32} />
+          <span className="sidebar-user-text">
+            <strong>{user?.name || 'User'}</strong>
+            <span>{ROLE_LABELS[userRole] || userRole || 'Member'}</span>
+          </span>
+          <ChevronsUpDown size={16} aria-hidden="true" />
+        </button>
+
+        <div className="sidebar-meta">
+          <span className="sidebar-legal">
+            <Link to="/privacy-policy">Privacy</Link>
+            <Link to="/terms-of-service">Terms</Link>
+          </span>
+          {onToggleCollapsed && (
+            <Tooltip title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} placement="right">
+              <button type="button" className="sidebar-collapse" onClick={onToggleCollapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+                {collapsed ? <PanelLeftOpen size={18} strokeWidth={1.75} /> : <PanelLeftClose size={18} strokeWidth={1.75} />}
+              </button>
+            </Tooltip>
+          )}
+        </div>
+      </div>
+    </nav>
   );
 };
 

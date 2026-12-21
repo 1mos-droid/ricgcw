@@ -8,5 +8,5 @@ export default function RevealText({ children, direction = 'up', delay = 0, trig
   const ref = useRef(null);
   const inView = useInView(ref, { once: true });
   const reduced = useReducedMotion();
-  return <motion.span ref={triggerOnView ? ref : undefined} className={className} style={{ display: 'inline-block' }} initial={reduced ? false : DIRECTIONS[direction]} animate={reduced || !triggerOnView || inView ? { opacity: 1, x: 0, y: 0 } : DIRECTIONS[direction]} transition={{ duration: reduced ? 0 : 0.2, delay: delay / 1000, ease: 'easeOut' }}>{children}</motion.span>;
+  return <motion.span ref={triggerOnView ? ref : undefined} className={className} style={{ display: 'inline-block' }} initial={reduced ? false : DIRECTIONS[direction]} animate={reduced || !triggerOnView || inView ? { opacity: 1, x: 0, y: 0 } : DIRECTIONS[direction]} transition={{ duration: reduced ? 0 : 0.2, delay: reduced ? 0 : delay / 1000, ease: 'easeOut' }}>{children}</motion.span>;
 }

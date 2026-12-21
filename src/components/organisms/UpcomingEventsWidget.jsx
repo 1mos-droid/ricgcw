@@ -1,88 +1,49 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CardContent, Typography, Box, List, ListItem, ListItemText, ListItemAvatar, Avatar, useTheme, Divider } from '@mui/material';
-import { Calendar, ChevronRight } from 'lucide-react';
-import ActionButton from '../atoms/ActionButton';
-import { CupertinoCard } from '../Cupertino';
+import { Button } from '@mui/material';
+import { CalendarDays, ChevronRight, Clock, MapPin } from 'lucide-react';
+import Section from '../page/Section';
+import EmptyState from '../page/EmptyState';
 
 const UpcomingEventsWidget = ({ events = [] }) => {
-  const theme = useTheme();
   const navigate = useNavigate();
-
   return (
-    <CupertinoCard sx={{ height: '100%', p: 0 }}>
-      <CardContent sx={{ p: 0, '&:last-child': { pb: 0 } }}>
-        <Box sx={{ p: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '1rem' }}>
-            Upcoming Events
-          </Typography>
-          <ActionButton variant="ghost" size="small" onClick={() => navigate('/events')}>
-            Calendar
-          </ActionButton>
-        </Box>
-        <Divider />
-        <List sx={{ p: 0 }}>
-          {events.map((event, index) => (
-            <ListItem
-              key={event.id}
-              divider={index !== events.length - 1}
-              sx={{
-                px: 3,
-                py: 2,
-                '&:hover': {
-                  backgroundColor: theme.palette.mode === 'light' ? 'rgba(0,0,0,0.01)' : 'rgba(255,255,255,0.01)',
-                },
-                cursor: 'pointer',
-              }}
-            >
-              <ListItemAvatar>
-                <Box
-                  sx={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: '12px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: theme.palette.mode === 'light' ? 'rgba(0,0,0,0.03)' : 'rgba(255,255,255,0.05)',
-                    border: `1px solid ${theme.palette.divider}`,
-                  }}
-                >
-                  <Typography variant="caption" sx={{ fontWeight: 800, color: 'primary.main', fontSize: '0.6rem', textTransform: 'uppercase' }}>
-                    {event.month}
-                  </Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 900, lineHeight: 1 }}>
-                    {event.day}
-                  </Typography>
-                </Box>
-              </ListItemAvatar>
-              <ListItemText
-                primary={
-                  <Typography variant="body1" sx={{ fontWeight: 800 }}>
-                    {event.title}
-                  </Typography>
-                }
-                secondary={
-                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                    {event.time} • {event.location}
-                  </Typography>
-                }
-              />
-              <ChevronRight size={18} color={theme.palette.text.disabled} />
-            </ListItem>
+    <Section
+      title="Upcoming events"
+      padding="none"
+      sx={{ height: '100%' }}
+      actions={<Button size="small" endIcon={<ChevronRight size={14} />} onClick={() => navigate('/events')}>Calendar</Button>}
+    >
+      {events.length === 0 ? (
+        <EmptyState compact icon={CalendarDays} title="Nothing scheduled" description="New services and gatherings will appear here." />
+      ) : (
+        <ul style={{ listStyle: 'none', margin: 0, padding: 6 }}>
+          {events.map((event) => (
+            <li key={event.id}>
+              <button
+                type="button"
+                onClick={() => navigate('/events')}
+                className="upcoming-event-row"
+                style={{ display: 'flex', alignItems: 'center', gap: 14, width: '100%', padding: '8px 12px', border: 0, borderRadius: 10, background: 'transparent', color: 'inherit', textAlign: 'left', cursor: 'pointer', font: 'inherit' }}
+              >
+                <span style={{ width: 44, height: 48, flexShrink: 0, display: 'grid', placeContent: 'center', textAlign: 'center', borderRadius: 10, background: 'var(--color-primary-soft)', color: 'var(--color-primary-soft-text)' }}>
+                  <span style={{ fontSize: 11, fontWeight: 600, lineHeight: 1 }}>{event.month}</span>
+                  <span className="mono" style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.15 }}>{event.day}</span>
+                </span>
+                <span style={{ minWidth: 0, flex: 1, display: 'grid', gap: 3 }}>
+                  <span style={{ fontSize: 14, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{event.title}</span>
+                  <span style={{ display: 'flex', gap: 12, fontSize: 12.5, color: 'var(--text-secondary)', minWidth: 0 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Clock size={12} aria-hidden="true" />{event.time || 'TBD'}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}><MapPin size={12} aria-hidden="true" />{event.location || 'TBD'}</span>
+                  </span>
+                </span>
+                <ChevronRight size={16} color="var(--text-tertiary)" aria-hidden="true" />
+              </button>
+            </li>
           ))}
-          {events.length === 0 && (
-            <Box sx={{ p: 4, textAlign: 'center' }}>
-              <Calendar size={40} color={theme.palette.text.disabled} style={{ marginBottom: 16 }} />
-              <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
-                No upcoming events scheduled
-              </Typography>
-            </Box>
-          )}
-        </List>
-      </CardContent>
-    </CupertinoCard>
+        </ul>
+      )}
+    </Section>
   );
 };
 

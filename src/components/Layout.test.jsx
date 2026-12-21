@@ -82,6 +82,28 @@ describe('AppLayout Responsiveness and Styling', () => {
     expect(bottomNav.style.backdropFilter || '').toBe('');
   });
 
+  it('shows a raised Check-in action in the mobile tab bar', () => {
+    vi.mocked(useMediaQuery).mockReturnValue(true);
+    renderLayout();
+    expect(screen.getByText('Check-in').closest('.tabbar-primary')).toBeInTheDocument();
+  });
+
+  it('renders the public /welcome page without app chrome', () => {
+    vi.mocked(useMediaQuery).mockReturnValue(true);
+    render(
+      <MemoryRouter initialEntries={['/welcome']}>
+        <ThemeProvider theme={theme}>
+          <AppLayout>
+            <div data-testid="child-content">Welcome</div>
+          </AppLayout>
+        </ThemeProvider>
+      </MemoryRouter>
+    );
+    expect(screen.getByTestId('child-content')).toBeInTheDocument();
+    expect(screen.queryByText('Home')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('events-gateway')).not.toBeInTheDocument();
+  });
+
   it('opens mobile more menu when clicking More tab', () => {
     vi.mocked(useMediaQuery).mockReturnValue(true);
     renderLayout();

@@ -34,21 +34,27 @@ describe('SidebarNav Collapsible Tree Navigation', () => {
 
   it('renders all functional grouping categories', () => {
     renderSidebar();
-    expect(screen.getByText('Core Operations')).toBeInTheDocument();
-    expect(screen.getByText('Ministry & Media')).toBeInTheDocument();
-    expect(screen.getByText('Insights & Admin')).toBeInTheDocument();
+    expect(screen.getByText('Operations')).toBeInTheDocument();
+    expect(screen.getByText('Ministry')).toBeInTheDocument();
+    // Settings is pinned to the footer rather than grouped
+    expect(screen.getByRole('link', { name: /Settings/ })).toBeInTheDocument();
+  });
+
+  it('marks the current page link', () => {
+    renderSidebar('/members');
+    expect(screen.getByRole('link', { name: /Members/ })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: /Dashboard/ })).not.toHaveAttribute('aria-current');
   });
 
   it('collapses and expands groups when clicked', () => {
     renderSidebar();
 
-    // Default state: click header to collapse/expand
-    const coreOpsHeader = screen.getByText('Core Operations');
-    
-    // Clicking Core Operations toggles the section collapse
-    fireEvent.click(coreOpsHeader);
-    
-    // Click it again to verify expansion
-    fireEvent.click(coreOpsHeader);
+    const toggle = screen.getByRole('button', { name: 'Operations' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('link', { name: /Members/ })).not.toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
   });
 });

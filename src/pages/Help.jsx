@@ -1,163 +1,117 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Box, 
-  Typography, 
-  Grid, 
-  Card, 
-  Button, 
-  TextField, 
-  InputAdornment, 
-  useTheme,
-  IconButton,
-  alpha,
-  Stack,
-  Avatar,
-  Container,
-  Paper
-} from '@mui/material';
-import { 
-  Search, 
-  HelpCircle, 
-  FileText, 
-  Lock, 
-  MessageCircle, 
-  ChevronDown, 
-  ChevronUp, 
-  Mail,
-  LifeBuoy,
-  Sparkles,
-  Book,
-  Shield,
-  Zap
-} from 'lucide-react';
+import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
+import { Box, Button, Collapse } from '@mui/material';
+import { ChevronDown, FileText, Mail, SearchX, Shield, Trash2 } from 'lucide-react';
+import PageHeader from '../components/page/PageHeader';
+import Section from '../components/page/Section';
+import Toolbar from '../components/page/Toolbar';
+import EmptyState from '../components/page/EmptyState';
+import FilterPills from '../components/content/FilterPills';
+import { FAQS, HELP_TOPICS } from '../components/content/helpContent';
+import '../components/content/content.css';
+
+const ICON = { size: 16, strokeWidth: 1.75 };
+const TOPIC_LABEL = Object.fromEntries(HELP_TOPICS.map((t) => [t.value, t.label]));
+
+const highlight = (text, query) => {
+  if (!query) return text;
+  const index = text.toLowerCase().indexOf(query);
+  if (index === -1) return text;
+  return <>{text.slice(0, index)}<mark>{text.slice(index, index + query.length)}</mark>{text.slice(index + query.length)}</>;
+};
 
 const Help = () => {
-  const theme = useTheme();
   const [searchTerm, setSearchTerm] = useState('');
+  const [topic, setTopic] = useState('all');
   const [expandedId, setExpandedId] = useState(null);
+  const deferredSearch = useDeferredValue(searchTerm);
 
   useEffect(() => {
-    document.title = 'Support & Guides | RICGCW';
+    document.title = 'Help | RICGCW';
   }, []);
 
-  const faqs = [
-    { id: 1, q: "How do I sync member data?", a: "The system automatically syncs every 5 minutes. You can force a manual sync in Settings > Maintenance." },
-    { id: 2, q: "Can I use the app offline?", a: "Yes, RICGCW CMS is a PWA. Core features like viewing member lists work without an active connection." },
-    { id: 3, q: "Who can see financial reports?", a: "Access is restricted to users with the 'Admin' or 'Auditor' role assigned in User Management." },
-    { id: 4, q: "How do I use QR attendance?", a: "Navigate to the Attendance page and tap the Camera icon in the toolbar. This activates the scanner. Members can access their unique QR codes from their profile details under the 'QR ID' tab." }
-  ];
+  const query = deferredSearch.trim().toLowerCase();
+  const results = useMemo(() => FAQS.filter((faq) => (
+    (topic === 'all' || faq.topic === topic)
+    && (!query || faq.q.toLowerCase().includes(query) || faq.a.toLowerCase().includes(query))
+  )), [topic, query]);
 
-  const categories = [
-    { icon: Book, title: 'Guides', color: theme.palette.primary.main },
-    { icon: Shield, title: 'Security', color: theme.palette.success.main },
-    { icon: Zap, title: 'Features', color: theme.palette.warning.main },
-    { icon: MessageCircle, title: 'Community', color: theme.palette.info.main }
-  ];
-
-  const containerVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
-  };
+  const topicOptions = useMemo(() => HELP_TOPICS.map((t) => ({
+    ...t,
+    count: t.value === 'all' ? FAQS.length : FAQS.filter((f) => f.topic === t.value).length,
+  })), []);
 
   return (
-    <Box component={motion.div} variants={containerVariants} initial="hidden" animate="visible" sx={{ pb: 8 }}>
-      
-      {/* --- HERO HEADER --- */}
-      <Box sx={{ 
-        py: { xs: 6, md: 8 }, 
-        mb: 6, 
-        textAlign: 'center',
-        position: 'relative',
-        borderRadius: '12px',
-        background: theme.palette.mode === 'light' 
-           ? `linear-gradient(180deg, ${alpha(theme.palette.primary.main, 0.05)} 0%, ${alpha(theme.palette.background.default, 0)} 100%)`
-           : alpha(theme.palette.primary.main, 0.05),
-      }}>
-        <Container maxWidth="md" sx={{ position: 'relative', zIndex: 2 }}>
-            <Typography variant="overline" color="primary" fontWeight={800} letterSpacing={2}>KNOWLEDGE BASE</Typography>
-            <Typography variant="h2" sx={{ fontWeight: 800, letterSpacing: '-0.03em', mt: 1, mb: 4 }}>
-                How can we help?
-            </Typography>
-            <TextField
-                fullWidth
-                placeholder="Search for articles, guides, or tutorials..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                sx={{ maxWidth: 600, mx: 'auto', '& .MuiOutlinedInput-root': { borderRadius: 4, height: 60, bgcolor: theme.palette.background.paper, boxShadow: theme.shadows[10] } }}
-                InputProps={{ startAdornment: <InputAdornment position="start"><Search size={22} color={theme.palette.primary.main} /></InputAdornment> }}
+    <Box>
+      <PageHeader title="Help" description="Answers to common questions about using RICGCW." />
+
+      <div className="ct-help">
+        <div>
+          <div className="ct-help-hero">
+            <Toolbar
+              search={{ value: searchTerm, onChange: setSearchTerm, placeholder: 'Search questions, e.g. visitors or password' }}
+              filters={<FilterPills label="Topic" options={topicOptions} value={topic} onChange={setTopic} />}
             />
-        </Container>
-      </Box>
+          </div>
 
-      <Grid container spacing={4}>
-        
-        {/* Categories Grid */}
-        <Grid size={{ xs: 12 }}>
-            <Grid container spacing={3}>
-                {categories.map((cat, i) => (
-                    <Grid size={{ xs: 6, md: 3 }} key={i}>
-                        <Card sx={{ 
-                            p: 3, textAlign: 'center', borderRadius: 5, border: `1px solid ${theme.palette.divider}`,
-                            transition: 'all 0.3s', '&:hover': { transform: 'translateY(-5px)', borderColor: cat.color, bgcolor: alpha(cat.color, 0.02) }
-                        }}>
-                            <Avatar sx={{ bgcolor: alpha(cat.color, 0.1), color: cat.color, mx: 'auto', mb: 2, borderRadius: 2 }}>
-                                <cat.icon size={24} />
-                            </Avatar>
-                            <Typography variant="subtitle1" fontWeight={800}>{cat.title}</Typography>
-                        </Card>
-                    </Grid>
-                ))}
-            </Grid>
-        </Grid>
+          {results.length === 0 ? (
+            <EmptyState
+              icon={SearchX}
+              title="No answers match"
+              description="Try another word, or email us and we’ll help."
+              action={<Button variant="outlined" onClick={() => { setSearchTerm(''); setTopic('all'); }}>Clear search</Button>}
+            />
+          ) : (
+            <div className="ct-faq">
+              {results.map((faq) => {
+                const open = expandedId === faq.id || Boolean(query);
+                const panelId = `faq-${faq.id}`;
+                return (
+                  <div className="ct-faq-item" key={faq.id}>
+                    <button
+                      type="button"
+                      className="ct-faq-q"
+                      aria-expanded={open}
+                      aria-controls={panelId}
+                      onClick={() => setExpandedId(expandedId === faq.id ? null : faq.id)}
+                    >
+                      <span>{highlight(faq.q, query)}</span>
+                      <ChevronDown size={18} strokeWidth={1.75} aria-hidden="true" />
+                    </button>
+                    <Collapse in={open} timeout={180} unmountOnExit>
+                      <div className="ct-faq-a" id={panelId}>
+                        {topic === 'all' && <span className="ct-faq-tag">{TOPIC_LABEL[faq.topic]}</span>}
+                        <div>{highlight(faq.a, query)}</div>
+                      </div>
+                    </Collapse>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
-        {/* FAQs */}
-        <Grid size={{ xs: 12, lg: 8 }}>
-            <Typography variant="h6" fontWeight={800} sx={{ mb: 3 }}>Frequent Questions</Typography>
-            <Stack spacing={2}>
-                {faqs.map((faq) => (
-                    <Card key={faq.id} sx={{ borderRadius: 4, border: `1px solid ${theme.palette.divider}`, overflow: 'hidden' }}>
-                        <Box 
-                            onClick={() => setExpandedId(expandedId === faq.id ? null : faq.id)}
-                            sx={{ p: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer', transition: '0.2s', '&:hover': { bgcolor: alpha(theme.palette.action.hover, 0.5) } }}
-                        >
-                            <Typography fontWeight={700}>{faq.q}</Typography>
-                            {expandedId === faq.id ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
-                        </Box>
-                        <AnimatePresence>
-                            {expandedId === faq.id && (
-                                <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
-                                    <Box sx={{ px: 3, pb: 3, pt: 1, color: 'text.secondary', lineHeight: 1.7 }}>
-                                        <Divider sx={{ mb: 2, borderStyle: 'dashed' }} />
-                                        {faq.a}
-                                    </Box>
-                                </motion.div>
-                            )}
-                        </AnimatePresence>
-                    </Card>
-                ))}
-            </Stack>
-        </Grid>
-
-        {/* Support Sidebar */}
-        <Grid size={{ xs: 12, lg: 4 }}>
-            <Card sx={{ 
-                p: 4, borderRadius: 6, bgcolor: alpha(theme.palette.primary.main, 0.05), border: `1px solid ${alpha(theme.palette.primary.main, 0.1)}`,
-                position: 'relative', overflow: 'hidden'
-            }}>
-                <LifeBuoy size={100} style={{ position: 'absolute', right: -20, bottom: -20, opacity: 0.1 }} />
-                <Typography variant="h6" fontWeight={800} gutterBottom>Still stuck?</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>Our engineering team is ready to help you with any issue.</Typography>
-                <Button fullWidth variant="contained" startIcon={<MessageCircle size={18} />} sx={{ borderRadius: 2, py: 1.5, fontWeight: 800 }}>Start Chat</Button>
-                <Stack direction="row" spacing={1} justifyContent="center" sx={{ mt: 3, color: 'text.secondary' }}>
-                    <Mail size={14} />
-                    <Typography variant="caption" fontWeight={700}>support@ricgcw.org</Typography>
-                </Stack>
-            </Card>
-        </Grid>
-
-      </Grid>
-
+        <Box sx={{ display: 'grid', gap: 2 }}>
+          <Section title="Still need help?" description="Email the church admin team and we’ll get back to you.">
+            <Button
+              fullWidth
+              variant="contained"
+              component="a"
+              href="mailto:support@ricgcw.org"
+              startIcon={<Mail size={18} strokeWidth={1.75} />}
+            >
+              Email support
+            </Button>
+          </Section>
+          <Section title="Policies" padding="sm">
+            <Box sx={{ display: 'grid' }}>
+              <Button component={RouterLink} to="/privacy-policy" startIcon={<Shield {...ICON} />} sx={{ justifyContent: 'flex-start' }}>Privacy policy</Button>
+              <Button component={RouterLink} to="/terms-of-service" startIcon={<FileText {...ICON} />} sx={{ justifyContent: 'flex-start' }}>Terms of service</Button>
+              <Button component={RouterLink} to="/delete-account" startIcon={<Trash2 {...ICON} />} sx={{ justifyContent: 'flex-start' }}>Delete my account</Button>
+            </Box>
+          </Section>
+        </Box>
+      </div>
     </Box>
   );
 };

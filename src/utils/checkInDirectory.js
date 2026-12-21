@@ -9,13 +9,24 @@ const DIRECTORY_COLLECTION = 'checkin_directory';
 const DIRECTORY_DOC = 'all';
 
 /**
- * Reduces member records to the fields the check-in search needs.
+ * True for legacy records saved with membership type "Visitor". Visitors are
+ * now counted anonymously, so any old visitor records stay out of the public
+ * roster.
+ * @param {object} member - Member record.
+ * @returns {boolean}
+ */
+export const isVisitorRecord = (member) =>
+  String(member?.membershipType || '').trim().toLowerCase() === 'visitor';
+
+/**
+ * Reduces member records to the fields the check-in search needs, leaving
+ * out unnamed records and legacy visitor records.
  * @param {Array<object>} members - Full member records.
  * @returns {Array<{id: string, name: string, memberId: string, branch: string, department: string}>}
  */
 export const toDirectoryEntries = (members) =>
   (members || [])
-    .filter((m) => m && m.id && String(m.name || '').trim())
+    .filter((m) => m && m.id && String(m.name || '').trim() && !isVisitorRecord(m))
     .map((m) => ({
       id: String(m.id),
       name: String(m.name).trim(),

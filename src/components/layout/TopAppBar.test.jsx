@@ -53,14 +53,14 @@ describe('TopAppBar Upgrades', () => {
     );
   };
 
-  it('renders active campus and department status', () => {
+  it('renders the workspace breadcrumb', () => {
     renderTopAppBar();
-    expect(screen.getByText('Sanctuary')).toBeInTheDocument();
+    expect(screen.getByText('Main Sanctuary')).toBeInTheDocument();
   });
 
-  it('renders system health operational indicator', () => {
+  it('does not render decorative status chips', () => {
     renderTopAppBar();
-    expect(screen.getByText(/Church workspace/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Church workspace|System/i)).not.toBeInTheDocument();
   });
 
   it('renders campus switcher dropdown and handles change', () => {
@@ -94,11 +94,13 @@ describe('TopAppBar Upgrades', () => {
     expect(mockToggleColorMode).toHaveBeenCalled();
   });
 
-  it('retains the mobile campus selector on its own row', () => {
-    renderTopAppBar({ isMobile: true });
-    const selector = screen.getByLabelText('Select Campus');
-    expect(selector.closest('.mobile-header-campus')).toBeInTheDocument();
-    expect(selector.closest('.mobile-header-primary')).toBeNull();
+  it('keeps the mobile header a single row with the campus switch in the overflow menu', () => {
+    const { container } = renderTopAppBar({ isMobile: true });
+    expect(container.querySelector('.mobile-header-campus')).toBeNull();
+    expect(screen.queryByLabelText('Select Campus')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'More header actions' }));
+    expect(screen.getByRole('menuitemradio', { name: 'Campus Mallam' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitemradio', { name: 'Campus All campuses' })).toHaveAttribute('aria-checked', 'true');
   });
 
   it('does not render search icon button on desktop screen', () => {
@@ -110,6 +112,12 @@ describe('TopAppBar Upgrades', () => {
   it('does not render system health text on mobile screen', () => {
     renderTopAppBar({ isMobile: true });
     expect(screen.queryByText(/Church workspace/i)).not.toBeInTheDocument();
+  });
+
+  it('opens search command palette from the sidebar search event', () => {
+    renderTopAppBar();
+    fireEvent(window, new CustomEvent('ricgcw:open-search'));
+    expect(screen.getByPlaceholderText(/Type a command or search.../i)).toBeInTheDocument();
   });
 
   it('opens search command palette on Cmd+K keyboard shortcut', () => {

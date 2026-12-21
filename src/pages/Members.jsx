@@ -1,305 +1,175 @@
-import Button from '../components/ui/kokonut/SlideTextButton';
-import WorkspacePageHeader from '../components/organisms/WorkspacePageHeader';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { motion, AnimatePresence } from 'motion/react';
-import { format } from 'date-fns';
-import { safeParseDate, calculateAge } from '../utils/dateUtils';
+import { Button, Checkbox, Divider, IconButton, ListItemIcon, Menu, MenuItem, TextField, ToggleButton, ToggleButtonGroup, Tooltip, useMediaQuery, useTheme } from '@mui/material';
+import { Download, FileSpreadsheet, FileText, Hash, LayoutGrid, List, MoreHorizontal, QrCode, Upload, UserPlus, Users, UserX } from 'lucide-react';
+import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
+import { db } from '../firebase';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { 
-  Box, 
-  Typography, 
-  TextField, 
-  InputAdornment, 
-  Chip,
-  IconButton,
-  useTheme,
-  Grid,
-  useMediaQuery,
-  Skeleton,
-  MenuItem,
-  alpha,
-  Paper,
-  Stack,
-  Menu,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
-} from '@mui/material';
-import { 
-  UserPlus, 
-  Search, 
-  MoreVertical, 
-  Mail, 
-  UserX,
-  LayoutGrid,
-  Table as TableIcon,
-  Download,
-  FileText,
-  FileSpreadsheet,
-  Clock,
-  QrCode,
-  Rows3
-} from 'lucide-react';
+import { safeParseDate } from '../utils/dateUtils';
+import { normalizeDirectoryText, sortMembersAlphabetically } from '../utils/memberDirectory';
+import { createMember, deleteMember, getMembers, updateMember } from '../services/memberService';
+import PageHeader from '../components/page/PageHeader';
+import Section from '../components/page/Section';
+import Toolbar from '../components/page/Toolbar';
+import DataList from '../components/page/DataList';
+import EmptyState from '../components/page/EmptyState';
+import StatusChip from '../components/page/StatusChip';
+import UserAvatar from '../components/atoms/UserAvatar';
 import AddMemberDialog from '../components/AddMemberDialog';
 import MemberDetailsDialog from '../components/MemberDetailsDialog';
 import MemberDirectory from '../components/member/MemberDirectory';
-import ContinuousTabs from '../components/ui/watermelon/ContinuousTabs';
-import { normalizeDirectoryText, sortMembersAlphabetically } from '../utils/memberDirectory';
-import QRCode from 'react-qr-code';
+import MemberMobileList from '../components/member/MemberMobileList';
+import MemberImportDialog from '../components/member/MemberImportDialog';
+import JoinQrDialog from '../components/member/JoinQrDialog';
+import { exportMembers } from '../components/member/memberExport';
+import { BRANCHES, DEPARTMENTS, STATUSES, getStatusMeta, isLegacyVisitor } from '../components/member/memberOptions';
+import '../components/member/MemberDirectory.css';
 
-import { db } from '../firebase';
-import { collection, getDocs, doc, setDoc } from 'firebase/firestore';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import * as XLSX from 'xlsx';
+const ICON = { size: 18, strokeWidth: 1.75 };
+const VIEW_KEY = 'ricgcw.members.view';
+const readView = () => {
+  const saved = localStorage.getItem(VIEW_KEY);
+  return saved === 'grid' || saved === 'pills' ? 'grid' : 'list';
+};
 
-// New Components
-import StatusBadge from '../components/atoms/StatusBadge';
-import UserAvatar from '../components/atoms/UserAvatar';
-import MasterDataGrid from '../components/molecules/MasterDataGrid';
-import TableSkeleton from '../components/molecules/TableSkeleton';
-import EmptyState from '../components/molecules/EmptyState';
-import { createMember, updateMember, deleteMember, getMembers } from '../services/memberService';
+// Member IDs are a branch letter plus a zero-padded sequence number.
+const BRANCH_PREFIX = { mallam: 'M', kokrobitey: 'K', langma: 'L', diaspora: 'D' };
+const branchPrefix = (branch) => BRANCH_PREFIX[String(branch || '').toLowerCase()] || 'M';
+const memberIdFor = (branch, sequence) => `${branchPrefix(branch)}${String(sequence).padStart(3, '0')}`;
+const byNewest = (a, b) => safeParseDate(b.createdAt || 0) - safeParseDate(a.createdAt || 0);
 
 const Members = () => {
   const [searchParams] = useSearchParams();
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const isCompact = useMediaQuery(theme.breakpoints.down('md'));
+  const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
   const { filterData, showNotification, showConfirmation, userBranch, isBranchRestricted } = useWorkspace();
-  
-  // --- STATE ---
-  const [viewMode, setViewMode] = useState(() => {
-    const saved = localStorage.getItem('ricgcw.members.view');
-    return ['pills', 'grid', 'table'].includes(saved) ? saved : isMobile ? 'pills' : 'table';
-  });
-  const changeView = (value) => {
-    setViewMode(value);
-    localStorage.setItem('ricgcw.members.view', value);
-  };
-  const [openAddMemberDialog, setOpenAddMemberDialog] = useState(() => searchParams.get('action') === 'new');
-  const [selectedMember, setSelectedMember] = useState(null);
-  const [dialogTab, setDialogTab] = useState(0);
+
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState(readView);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedBranch, setSelectedBranch] = useState(isBranchRestricted ? userBranch : '');
+  const [selectedDepartment, setSelectedDepartment] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
-  const [exportAnchorEl, setExportAnchorEl] = useState(null);
-  const [registrationQrOpen, setRegistrationQrOpen] = useState(false);
+  const [recordType, setRecordType] = useState('all');
   const [selectedMemberIds, setSelectedMemberIds] = useState([]);
-  const [rowMenuAnchor, setRowMenuAnchor] = useState(null);
-  const [rowMenuMember, setRowMenuMember] = useState(null);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedMember, setSelectedMember] = useState(null);
+  const [openAdd, setOpenAdd] = useState(() => searchParams.get('action') === 'new');
+  const [openImport, setOpenImport] = useState(false);
+  const [openQr, setOpenQr] = useState(false);
+  const [exportAnchor, setExportAnchor] = useState(null);
+  const [moreAnchor, setMoreAnchor] = useState(null);
+  const [rowMenu, setRowMenu] = useState({ anchor: null, member: null });
 
-  // Page Title
-  useEffect(() => {
-    document.title = 'Member Directory | RICGCW';
-  }, []);
+  useEffect(() => { document.title = 'Members | RICGCW'; }, []);
 
-  const handleRowMenuOpen = (event, member) => {
-    event.stopPropagation();
-    setRowMenuAnchor(event.currentTarget);
-    setRowMenuMember(member);
-  };
-
-  const handleRowMenuClose = () => {
-    setRowMenuAnchor(null);
-    setRowMenuMember(null);
-  };
-
-  const downloadRegistrationQRCode = () => {
-    const svg = document.getElementById("RegistrationQRCode");
-    if (!svg) return;
-    const svgData = new XMLSerializer().serializeToString(svg);
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    const img = new Image();
-    img.onload = () => {
-      canvas.width = img.width;
-      canvas.height = img.height;
-      ctx.drawImage(img, 0, 0);
-      const pngFile = canvas.toDataURL("image/png");
-      const downloadLink = document.createElement("a");
-      downloadLink.download = "Onboarding_QR.png";
-      downloadLink.href = pngFile;
-      downloadLink.click();
-    };
-    img.src = "data:image/svg+xml;base64," + btoa(svgData);
-  };
-
-  // --- HANDLERS ---
-  const handleOpenDetails = (member, tab = 0) => {
-    setDialogTab(tab);
-    setSelectedMember(member);
-  };
-
-  // --- FETCH DATA ---
   const fetchMembers = useCallback(async (isSilent = false) => {
     try {
       if (!isSilent) setLoading(true);
       const result = await getMembers();
-      if (result.success) {
-        const membersData = result.data;
-        // Sort members by 'createdAt' (newest first)
-        const sortedMembers = (membersData || []).sort((a, b) => {
-          const dateA = safeParseDate(a.createdAt || 0);
-          const dateB = safeParseDate(b.createdAt || 0);
-          return dateB - dateA;
-        });
-        setMembers(sortedMembers);
-      } else {
-        showNotification(result.error || "Failed to sync member database.", "error");
-      }
-    } catch (_err) {
-      console.error("Members Fetch Error:", _err);
-      showNotification("Failed to sync member database.", "error");
+      if (result.success) setMembers((result.data || []).sort(byNewest));
+      else showNotification(result.error || 'Failed to sync member database.', 'error');
+    } catch (err) {
+      console.error('Members Fetch Error:', err);
+      showNotification('Failed to sync member database.', 'error');
     } finally {
       setLoading(false);
     }
   }, [showNotification]);
 
-  useEffect(() => {
-    fetchMembers();
-  }, [fetchMembers]);
+  useEffect(() => { fetchMembers(); }, [fetchMembers]);
 
-  // --- AUTOMATIC ID SYSTEM ---
-  const getBranchPrefix = (branch) => {
-    switch (branch?.toLowerCase()) {
-      case 'mallam': return 'M';
-      case 'kokrobitey': return 'K';
-      case 'langma': return 'L';
-      case 'diaspora': return 'D';
-      default: return 'M'; // Default to Mallam if unspecified
-    }
+  const toggleSelectMode = () => {
+    if (selectMode) setSelectedMemberIds([]);
+    setSelectMode((on) => !on);
   };
 
-  const generateMemberId = (branch, currentMembers) => {
-    const prefix = getBranchPrefix(branch);
-    // The user wants the number to be unique and not greater than the number of members.
-    // We'll use the current count + 1. 
-    // To ensure it's "xxx" format, we'll pad with zeros.
-    const nextNum = currentMembers.length + 1;
-    const paddedNum = String(nextNum).padStart(3, '0');
-    return `${prefix}${paddedNum}`;
+  const changeView = (_, value) => {
+    if (!value) return;
+    setViewMode(value);
+    localStorage.setItem(VIEW_KEY, value);
   };
 
-  const syncMemberIds = async () => {
-    try {
-      setLoading(true);
-      const querySnapshot = await getDocs(collection(db, "members"));
-      const allMembers = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      
-      // Sort by creation date to assign IDs in order
-      const sorted = [...allMembers].sort((a, b) => {
-        const dateA = safeParseDate(a.createdAt || 0);
-        const dateB = safeParseDate(b.createdAt || 0);
-        return dateA - dateB;
-      });
+  // --- Derived lists ---
+  const authorized = useMemo(() => filterData(members) || [], [members, filterData]);
+  const directory = useMemo(() => members.map((m) => ({ id: m.id, name: m.name, memberId: m.memberId })), [members]);
+  const existingNames = useMemo(() => new Set(members.map((m) => String(m?.name || '').trim().toLowerCase()).filter(Boolean)), [members]);
+  const departments = useMemo(() => {
+    const found = new Set(DEPARTMENTS);
+    authorized.forEach((m) => m?.department && found.add(m.department));
+    return Array.from(found);
+  }, [authorized]);
+  const legacyCount = useMemo(() => authorized.filter(isLegacyVisitor).length, [authorized]);
 
-      let updatedCount = 0;
-      for (let i = 0; i < sorted.length; i++) {
-        const m = sorted[i];
-        const prefix = getBranchPrefix(m.branch);
-        const newId = `${prefix}${String(i + 1).padStart(3, '0')}`;
-        
-        if (m.memberId !== newId) {
-          await setDoc(doc(db, "members", m.id), { memberId: newId }, { merge: true });
-          updatedCount++;
-        }
-      }
-      
-      await fetchMembers(true);
-      showNotification(`System Sync: ${updatedCount} IDs updated.`, "success");
-    } catch (_err) {
-      console.error("ID Sync Error:", _err);
-      showNotification("Failed to sync member IDs.", "error");
-    } finally {
-      setLoading(false);
-    }
+  const filteredMembers = useMemo(() => {
+    const search = normalizeDirectoryText(searchTerm);
+    const branch = normalizeDirectoryText(selectedBranch);
+    const department = normalizeDirectoryText(selectedDepartment);
+    const status = selectedStatus === 'all' ? '' : selectedStatus;
+    return sortMembersAlphabetically(authorized.filter((member) => {
+      if (!member) return false;
+      if (branch && normalizeDirectoryText(member.branch) !== branch) return false;
+      if (department && normalizeDirectoryText(member.department) !== department) return false;
+      if (status && normalizeDirectoryText(member.status || 'active') !== status) return false;
+      if (recordType === 'legacy' && !isLegacyVisitor(member)) return false;
+      if (recordType === 'members' && isLegacyVisitor(member)) return false;
+      return !search || [member.name, member.email, member.memberId, member.phone]
+        .some((value) => normalizeDirectoryText(value).includes(search));
+    }));
+  }, [authorized, searchTerm, selectedBranch, selectedDepartment, selectedStatus, recordType]);
+
+  const hasFilters = Boolean(searchTerm.trim() || (!isBranchRestricted && selectedBranch) || selectedDepartment || selectedStatus !== 'all' || recordType !== 'all');
+  const clearFilters = () => {
+    setSearchTerm('');
+    setSelectedBranch(isBranchRestricted ? userBranch : '');
+    setSelectedDepartment('');
+    setSelectedStatus('all');
+    setRecordType('all');
   };
 
-  const handleExport = (formatType) => {
-    setExportAnchorEl(null);
-    const data = filteredMembers;
-    if (data.length === 0) return;
+  const visibleIds = useMemo(() => filteredMembers.map((m) => m.id), [filteredMembers]);
+  const selectedSet = useMemo(() => new Set(selectedMemberIds), [selectedMemberIds]);
+  const allVisibleSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedSet.has(id));
+  const toggleOne = (id) => setSelectedMemberIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const toggleAllVisible = () => setSelectedMemberIds((prev) => (allVisibleSelected
+    ? prev.filter((id) => !visibleIds.includes(id))
+    : Array.from(new Set([...prev, ...visibleIds]))));
 
-    const fileName = `member_directory_${new Date().toISOString().slice(0,10)}`;
-
-    if (formatType === 'pdf') {
-      const doc = new jsPDF();
-      doc.text("MEMBER DIRECTORY", 14, 20);
-      doc.setFontSize(10);
-      doc.text(`Generated on ${new Date().toLocaleString()}`, 14, 28);
-      
-      const headers = [["ID", "Name", "Email", "Phone", "Branch", "Status", "Joined"]];
-      const rows = data.map(m => [
-        m.memberId || 'N/A',
-        m.name,
-        m.email || 'N/A',
-        m.phone || 'N/A',
-        m.branch || 'Main',
-        m.status || 'Active',
-        m.createdAt ? format(safeParseDate(m.createdAt), 'yyyy-MM-dd') : 'N/A'
-      ]);
-
-      autoTable(doc, {
-        head: headers,
-        body: rows,
-        startY: 35,
-        theme: 'grid',
-        headStyles: { fillColor: [59, 130, 246] }
-      });
-      doc.save(`${fileName}.pdf`);
-    } else {
-      // Add memberId to Excel export
-      const exportData = data.map(m => ({
-        ID: m.memberId || '',
-        Name: m.name,
-        Email: m.email || '',
-        Phone: m.phone || '',
-        Branch: m.branch || '',
-        Status: m.status || '',
-        Joined: m.createdAt ? format(safeParseDate(m.createdAt), 'yyyy-MM-dd') : ''
-      }));
-      const worksheet = XLSX.utils.json_to_sheet(exportData);
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, "Members");
-      XLSX.writeFile(workbook, `${fileName}.xlsx`);
-    }
-    showNotification(`Member directory exported as ${formatType.toUpperCase()}`);
-  };
-
+  // --- Mutations ---
   const handleAddMember = async (newMember) => {
-    const newName = String(newMember?.name || "").trim().toLowerCase();
-    const nameExists = members.some(m => String(m?.name || "").trim().toLowerCase() === newName);
-    
-    if (newName && nameExists) {
-      showNotification(`"${newMember.name}" already exists.`, "warning");
-      throw new Error("Duplicate member name");
+    const newName = String(newMember?.name || '').trim().toLowerCase();
+    if (newName && existingNames.has(newName)) {
+      showNotification(`"${newMember.name}" already exists.`, 'warning');
+      throw new Error('Duplicate member name');
     }
     try {
       setLoading(true);
-      
-      // Auto-generate Member ID
-      const memberId = generateMemberId(newMember.branch, members);
-      
-      const result = await createMember({
-        ...newMember,
-        memberId
-      });
+      const memberId = memberIdFor(newMember.branch, members.length + 1);
+      const result = await createMember({ ...newMember, memberId });
       if (!result.success) throw new Error(result.error);
-      
-      await fetchMembers(true); 
-      setOpenAddMemberDialog(false);
-      showNotification(`Member registered with ID: ${memberId}`, "success");
+      await fetchMembers(true);
+      setOpenAdd(false);
+      showNotification(`Member registered with ID: ${memberId}`, 'success');
       return { id: result.data.id, ...newMember, memberId };
     } catch (err) {
-      showNotification(`Failed to register: ${err.message}`, "error");
+      showNotification(`Failed to register: ${err.message}`, 'error');
       throw err;
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleImport = async (rows) => {
+    let created = 0;
+    for (const row of rows) {
+      const result = await createMember({ ...row, memberId: memberIdFor(row.branch, members.length + created + 1) });
+      if (result.success) created += 1;
+    }
+    await fetchMembers(true);
+    const failed = rows.length - created;
+    showNotification(failed ? `Imported ${created} members; ${failed} could not be saved.` : `Imported ${created} members.`, failed ? 'warning' : 'success');
   };
 
   const handleEdit = async (id, updatedMember) => {
@@ -307,311 +177,278 @@ const Members = () => {
       const result = await updateMember(id, updatedMember);
       if (!result.success) throw new Error(result.error);
       await fetchMembers(true);
-      setSelectedMember(prev => prev && prev.id === id ? { ...prev, ...updatedMember } : prev);
-      showNotification("Profile updated.", "success");
+      setSelectedMember((prev) => (prev && prev.id === id ? { ...prev, ...updatedMember } : prev));
+      showNotification('Profile updated.', 'success');
     } catch {
-      showNotification("Update failed.", "error");
+      showNotification('Update failed.', 'error');
     }
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = (id) => {
     showConfirmation({
-      title: "Remove Member",
-      message: "Permanently remove this member?",
+      title: 'Remove member',
+      message: 'Permanently remove this member?',
       onConfirm: async () => {
         try {
           const result = await deleteMember(id);
           if (!result.success) throw new Error(result.error);
           await fetchMembers(true);
           setSelectedMember(null);
-          setSelectedMemberIds(prev => prev.filter(mId => mId !== id));
-          showNotification("Member removed.", "info");
+          setSelectedMemberIds((prev) => prev.filter((mId) => mId !== id));
+          showNotification('Member removed.', 'info');
         } catch {
-          showNotification("Delete failed.", "error");
+          showNotification('Delete failed.', 'error');
         }
-      }
+      },
     });
   };
 
   const handleDeleteSelected = () => {
     if (selectedMemberIds.length === 0) return;
-    
     showConfirmation({
-      title: "Remove Selected Members",
+      title: 'Remove selected members',
       message: `Permanently remove these ${selectedMemberIds.length} members?`,
       onConfirm: async () => {
         try {
           setLoading(true);
-          await Promise.all(selectedMemberIds.map(id => deleteMember(id)));
+          await Promise.all(selectedMemberIds.map((id) => deleteMember(id)));
           await fetchMembers(true);
           setSelectedMemberIds([]);
-          showNotification("Selected members removed.", "info");
+          showNotification('Selected members removed.', 'info');
         } catch {
-          showNotification("Delete failed.", "error");
+          showNotification('Delete failed.', 'error');
         } finally {
           setLoading(false);
         }
-      }
+      },
     });
   };
 
-  const filteredMembers = useMemo(() => {
-    const search = normalizeDirectoryText(searchTerm);
-    const branch = normalizeDirectoryText(selectedBranch);
-    const status = selectedStatus === 'all' ? '' : normalizeDirectoryText(selectedStatus);
-    const authorized = filterData(members) || [];
-    return sortMembersAlphabetically(authorized.filter((member) => {
-      if (!member) return false;
-      if (branch && normalizeDirectoryText(member.branch) !== branch) return false;
-      if (status && normalizeDirectoryText(member.status || 'active') !== status) return false;
-      return !search || [member.name, member.email, member.memberId, member.phone]
-        .some((value) => normalizeDirectoryText(value).includes(search));
-    }));
-  }, [members, searchTerm, selectedBranch, selectedStatus, filterData]);
-  const hasFilters = Boolean(searchTerm.trim() || (!isBranchRestricted && selectedBranch) || selectedStatus !== 'all');
-  const clearFilters = () => {
-    setSearchTerm('');
-    setSelectedBranch(isBranchRestricted ? userBranch : '');
-    setSelectedStatus('all');
+  // Re-numbers every member ID in creation order (oldest first).
+  const syncMemberIds = async () => {
+    setMoreAnchor(null);
+    try {
+      setLoading(true);
+      const snapshot = await getDocs(collection(db, 'members'));
+      const all = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      const ordered = [...all].sort((a, b) => safeParseDate(a.createdAt || 0) - safeParseDate(b.createdAt || 0));
+      let updated = 0;
+      for (let i = 0; i < ordered.length; i += 1) {
+        const nextId = memberIdFor(ordered[i].branch, i + 1);
+        if (ordered[i].memberId !== nextId) {
+          await setDoc(doc(db, 'members', ordered[i].id), { memberId: nextId }, { merge: true });
+          updated += 1;
+        }
+      }
+      await fetchMembers(true);
+      showNotification(`${updated} member IDs updated.`, 'success');
+    } catch (err) {
+      console.error('ID Sync Error:', err);
+      showNotification('Failed to sync member IDs.', 'error');
+    } finally {
+      setLoading(false);
+    }
   };
-  const visibleIds = new Set(filteredMembers.map((member) => member.id));
-  const selectedVisibleCount = selectedMemberIds.filter((id) => visibleIds.has(id)).length;
-  const selectAllVisible = () => setSelectedMemberIds((previous) => Array.from(new Set([...previous, ...filteredMembers.map((member) => member.id)])));
 
-  // --- COLUMNS ---
+  const handleExport = async (formatType) => {
+    setExportAnchor(null);
+    setMoreAnchor(null);
+    if (filteredMembers.length === 0) return;
+    try {
+      await exportMembers(filteredMembers, formatType);
+      showNotification(`Member directory exported as ${formatType === 'pdf' ? 'PDF' : 'Excel'}`);
+    } catch (err) {
+      console.error('Member export error:', err);
+      showNotification('Export failed.', 'error');
+    }
+  };
+
+  const openRowMenu = (event, member) => {
+    event.stopPropagation();
+    setRowMenu({ anchor: event.currentTarget, member });
+  };
+  const closeRowMenu = () => setRowMenu({ anchor: null, member: null });
+
+  // --- List columns ---
   const columns = [
-    { 
-      id: 'memberId', 
-      label: 'ID',
-      render: (val) => (
-        <Typography variant="caption" fontWeight={800} color="primary">
-          {val || '-'}
-        </Typography>
-      )
-    },
-    { 
-      id: 'name', 
-      label: 'Member',
-      render: (val, row) => (
-        <Stack direction="row" spacing={2} alignItems="center">
-          <UserAvatar name={val} size={40} />
-          <Box>
-            <Typography variant="body2" fontWeight={600}>{val}</Typography>
-            <Typography variant="caption" color="text.secondary">
-              #{row.id?.toString().slice(-4)}
-              {row.dob && ` • ${calculateAge(row.dob)} yrs old`}
-            </Typography>
-          </Box>
-        </Stack>
-      )
-    },
-    { 
-      id: 'contact', 
-      label: 'Contact',
-      render: (_, row) => (
-        <Stack direction="row" spacing={1} alignItems="center">
-          <Box>
-            <Typography variant="body2" fontWeight={600}>{row.email || '-'}</Typography>
-            <Typography variant="caption" color="text.secondary">{row.phone}</Typography>
-          </Box>
-          {row.email && (
-            <IconButton 
-              size="small" 
-              color="primary" 
-              onClick={(e) => { e.stopPropagation(); handleOpenDetails(row, 2); }}
-              sx={{ bgcolor: alpha(theme.palette.primary.main, 0.05) }}
-            >
-              <Mail size={14} />
-            </IconButton>
-          )}
-        </Stack>
-      )
-    },
-    { 
-      id: 'branch', 
-      label: 'Location',
-      render: (val) => <Chip label={val || 'Main'} size="small" sx={{ borderRadius: 1, fontWeight: 700, height: 20, fontSize: '0.65rem' }} />
-    },
-    { 
-      id: 'createdAt', 
-      label: 'Joined',
-      render: (val) => (
-        <Typography variant="body2" fontWeight={500}>
-          {val ? format(safeParseDate(val), 'MMM yyyy') : '-'}
-        </Typography>
-      )
-    },
-    { 
-      id: 'status', 
-      label: 'Status',
-      render: (val) => <StatusBadge label={val || 'Active'} status={val || 'active'} />
+    {
+      key: 'select',
+      label: <Checkbox size="small" checked={allVisibleSelected} indeterminate={!allVisibleSelected && visibleIds.some((id) => selectedSet.has(id))} onChange={toggleAllVisible} slotProps={{ input: { 'aria-label': 'Select all shown members' } }} />,
+      width: 44,
+      mobile: 'hidden',
+      render: (row) => (
+        <span className="md-select" onClick={(event) => event.stopPropagation()}>
+          <Checkbox size="small" checked={selectedSet.has(row.id)} onChange={() => toggleOne(row.id)} slotProps={{ input: { 'aria-label': `Select ${row.name}` } }} />
+        </span>
+      ),
     },
     {
-      id: 'actions',
-      label: '',
-      align: 'right',
-      render: (_, row) => (
-        <IconButton 
-          size="small"
-          onClick={(e) => handleRowMenuOpen(e, row)}
-        >
-          <MoreVertical size={16} />
-        </IconButton>
-      )
-    }
+      key: 'name',
+      label: 'Name',
+      mobile: 'title',
+      render: (row) => (
+        <span className="md-person">
+          <UserAvatar name={row.name} src={row.photoURL || row.photoUrl || ''} size={32} />
+          <span className="md-person-text"><strong>{row.name}</strong><span><span className="md-mono">{row.memberId || 'ID pending'}</span>{row.email ? ` · ${row.email}` : ''}</span></span>
+        </span>
+      ),
+    },
+    { key: 'phone', label: 'Phone', mobile: 'subtitle', render: (row) => (row.phone ? <span className="md-mono">{row.phone}</span> : <span className="md-muted">—</span>) },
+    { key: 'department', label: 'Department', hideBelow: 'lg', render: (row) => row.department || <span className="md-muted">—</span> },
+    { key: 'branch', label: 'Branch', render: (row) => row.branch || 'Main' },
+    {
+      key: 'status',
+      label: 'Status',
+      render: (row) => {
+        const status = getStatusMeta(row.status);
+        return (
+          <span className="md-chips">
+            <StatusChip tone={status.tone} label={status.label} />
+            {isLegacyVisitor(row) && <StatusChip tone="neutral" dot={false} label="Legacy visitor record" />}
+          </span>
+        );
+      },
+    },
   ];
 
+  const filterSelect = (label, value, onChange, options, props = {}) => (
+    <TextField select size="small" value={value} onChange={(event) => onChange(event.target.value)} aria-label={label} slotProps={{ select: { displayEmpty: true, inputProps: { 'aria-label': label } } }} sx={{ minWidth: 140 }} {...props}>
+      {options.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
+    </TextField>
+  );
+
+  const effectiveView = isPhone ? 'list' : viewMode;
+  const showMobileList = isCompact && effectiveView === 'list';
+
+  const emptyState = (
+    <EmptyState
+      icon={hasFilters ? UserX : Users}
+      title={hasFilters ? 'No members match these filters' : 'No members yet'}
+      description={hasFilters ? 'Try a different search or clear the filters.' : 'Add your first member, or import a spreadsheet.'}
+      action={hasFilters
+        ? <Button variant="outlined" onClick={clearFilters}>Clear filters</Button>
+        : <Button variant="contained" startIcon={<UserPlus {...ICON} />} onClick={() => setOpenAdd(true)}>Add member</Button>}
+    />
+  );
+
   return (
-    <Box sx={{ pb: 8 }}>
-      
-      <WorkspacePageHeader section="People & community" title="Church Members" description="Manage profiles, stay connected, and care for every member." actions={<Button startIcon={<Clock size={14} />} onClick={syncMemberIds}>Sync Member IDs</Button>} />
-
-      <Paper elevation={0} className="members-toolbar">
-        <TextField placeholder="Search directory..." label="Find a member" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search size={17} /></InputAdornment> } }} />
-        <TextField select label="Branch" value={selectedBranch} disabled={isBranchRestricted} onChange={(event) => setSelectedBranch(event.target.value)} slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true, renderValue: (value) => value || (isMobile ? 'All' : 'All branches') } }}>
-          <MenuItem value="">All branches</MenuItem>{['Langma', 'Mallam', 'Kokrobitey', 'Diaspora'].map((branch) => <MenuItem key={branch} value={branch}>{branch}</MenuItem>)}
-        </TextField>
-        <TextField select label="Status" value={selectedStatus} onChange={(event) => setSelectedStatus(event.target.value)} slotProps={{ select: { renderValue: (value) => value === 'all' ? (isMobile ? 'All' : 'All statuses') : value.charAt(0).toUpperCase() + value.slice(1) } }}>
-          <MenuItem value="all">All statuses</MenuItem><MenuItem value="active">Active</MenuItem><MenuItem value="inactive">Inactive</MenuItem><MenuItem value="discontinued">Discontinued</MenuItem>
-        </TextField>
-        <div className="members-toolbar-actions">
-          <div><Button variant="text" startIcon={<Download size={15} />} onClick={(event) => setExportAnchorEl(event.currentTarget)}>Export</Button><Button variant="text" startIcon={<QrCode size={15} />} onClick={() => setRegistrationQrOpen(true)}>Join QR</Button>{hasFilters && <Button variant="text" onClick={clearFilters}>Clear filters</Button>}</div>
-          <Button variant="contained" startIcon={<UserPlus size={16} />} onClick={() => setOpenAddMemberDialog(true)}>Add Member</Button>
-        </div>
-      </Paper>
-      <Menu anchorEl={exportAnchorEl} open={Boolean(exportAnchorEl)} onClose={() => setExportAnchorEl(null)}>
-        <MenuItem onClick={() => handleExport('pdf')} sx={{ gap: 1.5 }}><FileText size={17} />Export as PDF</MenuItem><MenuItem onClick={() => handleExport('excel')} sx={{ gap: 1.5 }}><FileSpreadsheet size={17} />Export as Excel</MenuItem>
-      </Menu>
-      <div className="members-directory-summary">
-        <div><h2 aria-live="polite">{loading ? 'Loading directory…' : filteredMembers.length + (filteredMembers.length === 1 ? ' member' : ' members')}</h2><p>{hasFilters ? 'All matching members shown' : 'All members shown'} · A–Z by name{viewMode !== 'table' && ' · Jump to a letter below'}</p></div>
-        <ContinuousTabs label="Directory layout" value={viewMode} onChange={changeView} tabs={[
-          { id: 'pills', label: <span className="directory-view-label"><Rows3 size={15} aria-hidden="true" />Pills</span> },
-          { id: 'grid', label: <span className="directory-view-label"><LayoutGrid size={15} aria-hidden="true" />Grid</span> },
-          { id: 'table', label: <span className="directory-view-label"><TableIcon size={15} aria-hidden="true" />List</span> },
-        ]} />
-      </div>
-      {!loading && filteredMembers.length > 0 && <div className="members-selection">
-        <strong>{selectedMemberIds.length ? selectedMemberIds.length + ' selected' : 'Directory'}{selectedMemberIds.length > selectedVisibleCount ? ' · ' + (selectedMemberIds.length - selectedVisibleCount) + ' outside current filters' : ''}</strong>
-        <Button variant="text" size="small" onClick={selectAllVisible} disabled={selectedVisibleCount === filteredMembers.length}>Select all {hasFilters ? 'results' : 'members'}</Button>
-        {selectedMemberIds.length > 0 && <><Button variant="text" size="small" onClick={() => setSelectedMemberIds([])}>Clear selection</Button><Button variant="outlined" color="error" size="small" startIcon={<UserX size={15} />} onClick={handleDeleteSelected}>Delete ({selectedMemberIds.length})</Button></>}
-      </div>}
-      {/* --- CONTENT AREA --- */}
-      <AnimatePresence mode="wait">
-        {loading ? (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            {viewMode === 'table' ? (
-              <TableSkeleton rows={8} columns={5} />
-            ) : (
-              <Grid container spacing={3}>
-                {[1, 2, 3, 4, 5, 6].map(i => <Grid key={i} size={{ xs: 12, md: 4 }}><Skeleton variant="rectangular" height={260} sx={{ borderRadius: 6 }} /></Grid>)}
-              </Grid>
-            )}
-          </motion.div>
-        ) : filteredMembers.length === 0 ? (
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }}>
-            <EmptyState 
-              icon={<UserX size={40} />}
-              title="No members found"
-              description={hasFilters ? "No members match your active filters. Try adjusting your query or clear filters." : "Your congregation registry is empty. Add your first member to begin tracking attendance and engagement."}
-              actionLabel={hasFilters ? "Clear Filters" : "Add New Member"}
-              onAction={hasFilters ? clearFilters : () => setOpenAddMemberDialog(true)}
-            />
-          </motion.div>
-        ) : viewMode !== 'table' ? (
-          <MemberDirectory members={filteredMembers} mode={viewMode} selectedIds={selectedMemberIds} onSelectionChange={setSelectedMemberIds} onOpen={handleOpenDetails} onMenu={handleRowMenuOpen} />
+    <div style={{ paddingBottom: 48 }}>
+      <PageHeader
+        title="Members"
+        meta={!loading && <StatusChip tone="neutral" dot={false} label={`${authorized.length.toLocaleString()} total`} />}
+        description="Everyone in the church directory, in one place."
+        actions={isPhone ? (
+          <>
+            <Button variant="contained" startIcon={<UserPlus {...ICON} />} onClick={() => setOpenAdd(true)}>Add member</Button>
+            <IconButton aria-label="More member actions" onClick={(event) => setMoreAnchor(event.currentTarget)} sx={{ border: '1px solid var(--border-strong)', borderRadius: '8px', width: 44, height: 44 }}><MoreHorizontal {...ICON} /></IconButton>
+          </>
         ) : (
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-            <MasterDataGrid 
-              columns={columns}
-              pagination={false}
-              sortable={false}
-              rows={filteredMembers}
-              selected={selectedMemberIds}
-              onSelectionChange={setSelectedMemberIds}
-              onRowClick={(id) => handleOpenDetails(filteredMembers.find(m => m.id === id))}
-            />
-          </motion.div>
+          <>
+            <Button variant="outlined" startIcon={<Upload {...ICON} />} onClick={() => setOpenImport(true)}>Import</Button>
+            <Button variant="outlined" startIcon={<Download {...ICON} />} onClick={(event) => setExportAnchor(event.currentTarget)} disabled={filteredMembers.length === 0}>Export</Button>
+            <Tooltip title="More">
+              <IconButton aria-label="More member actions" onClick={(event) => setMoreAnchor(event.currentTarget)} sx={{ border: '1px solid var(--border-strong)', borderRadius: '8px', width: 40, height: 40 }}><MoreHorizontal {...ICON} /></IconButton>
+            </Tooltip>
+            <Button variant="contained" startIcon={<UserPlus {...ICON} />} onClick={() => setOpenAdd(true)}>Add member</Button>
+          </>
         )}
-      </AnimatePresence>
+      />
 
-      <AddMemberDialog open={openAddMemberDialog} onClose={() => setOpenAddMemberDialog(false)} onAddMember={handleAddMember} />
-      
-      {selectedMember && (
-        <MemberDetailsDialog 
-          open={selectedMember !== null} 
-          onClose={() => setSelectedMember(null)} 
-          member={selectedMember} 
-          onEdit={handleEdit} 
-          onDelete={handleDelete}
-          initialTab={dialogTab}
-        />
+      <Toolbar
+        search={{ value: searchTerm, onChange: setSearchTerm, placeholder: 'Search name, phone, email or ID' }}
+        filters={(
+          <>
+            {filterSelect('Branch', selectedBranch, setSelectedBranch, [{ value: '', label: 'All branches' }, ...BRANCHES.map((b) => ({ value: b, label: b }))], { disabled: isBranchRestricted })}
+            {filterSelect('Department', selectedDepartment, setSelectedDepartment, [{ value: '', label: 'All departments' }, ...departments.map((d) => ({ value: d, label: d }))])}
+            {filterSelect('Status', selectedStatus, setSelectedStatus, [{ value: 'all', label: 'Any status' }, ...STATUSES.map((s) => ({ value: s.value, label: s.label }))])}
+            {legacyCount > 0 && filterSelect('Record type', recordType, setRecordType, [{ value: 'all', label: 'All records' }, { value: 'members', label: 'Members only' }, { value: 'legacy', label: `Legacy visitor records (${legacyCount})` }])}
+            {hasFilters && <Button size="small" variant="text" onClick={clearFilters}>Clear</Button>}
+          </>
+        )}
+      />
+
+      {selectedMemberIds.length > 0 && (
+        <div className="md-bulk" role="status">
+          <strong>{selectedMemberIds.length} selected</strong>
+          <Button size="small" onClick={() => setSelectedMemberIds([])}>Clear selection</Button>
+          <Button size="small" variant="outlined" color="error" startIcon={<UserX size={16} strokeWidth={1.75} />} onClick={handleDeleteSelected}>Delete ({selectedMemberIds.length})</Button>
+        </div>
       )}
 
-      {/* --- ONBOARDING QR DIALOG --- */}
-      <Dialog 
-        open={registrationQrOpen} 
-        onClose={() => setRegistrationQrOpen(false)}
-        PaperProps={{ sx: { borderRadius: 6, p: 2, textAlign: 'center' } }}
-      >
-        <DialogTitle sx={{ fontWeight: 800 }}>Member Onboarding QR</DialogTitle>
-        <DialogContent>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
-                New members can scan this code to register their details directly into the church database.
-            </Typography>
-            
-            <Paper elevation={0} sx={{ p: 4, bgcolor: '#fff', borderRadius: 4, display: 'inline-block', border: `1px solid ${theme.palette.divider}` }}>
-                <QRCode 
-                    id="RegistrationQRCode"
-                    value={`${window.location.origin}/join`} 
-                    size={250}
-                    level="H"
-                />
-            </Paper>
-            
-            <Typography variant="h6" fontWeight={800} sx={{ mt: 3, color: theme.palette.secondary.main }}>
-                Scan to Register
-            </Typography>
-        </DialogContent>
-        <DialogActions sx={{ justifyContent: 'center', pb: 3, gap: 2 }}>
-            <Button onClick={() => setRegistrationQrOpen(false)} sx={{ fontWeight: 700 }}>Close</Button>
-            <Button 
-                variant="contained" 
-                color="secondary"
-                startIcon={<Download size={18} />} 
-                onClick={downloadRegistrationQRCode}
-                sx={{ borderRadius: 2, fontWeight: 800 }}
-            >
-                Download QR
-            </Button>
-        </DialogActions>
-      </Dialog>
+      <div className="md-summary" aria-live="polite">
+        <span>{loading ? 'Loading directory…' : <><strong>{filteredMembers.length.toLocaleString()}</strong> {filteredMembers.length === 1 ? 'member' : 'members'} {hasFilters ? 'match' : 'shown'} · A to Z</>}</span>
+        <div className="md-summary-tools">
+          {showMobileList && (
+            <Button size="small" variant="text" onClick={toggleSelectMode} disabled={loading || filteredMembers.length === 0}>{selectMode ? 'Done' : 'Select'}</Button>
+          )}
+          {!isPhone && (
+            <ToggleButtonGroup className="md-view-toggle" size="small" exclusive value={viewMode} onChange={changeView} aria-label="Directory layout">
+              <ToggleButton value="list" aria-label="List view"><List {...ICON} /></ToggleButton>
+              <ToggleButton value="grid" aria-label="Grid view"><LayoutGrid {...ICON} /></ToggleButton>
+            </ToggleButtonGroup>
+          )}
+        </div>
+      </div>
 
-      <Menu
-        anchorEl={rowMenuAnchor}
-        open={Boolean(rowMenuAnchor)}
-        onClose={handleRowMenuClose}
-      >
-        <MenuItem 
-          onClick={() => {
-            if (rowMenuMember) handleOpenDetails(rowMenuMember);
-            handleRowMenuClose();
-          }}
-          sx={{ fontWeight: 600, gap: 1 }}
-        >
-          View Details
-        </MenuItem>
-        <MenuItem 
-          onClick={() => {
-            if (rowMenuMember) handleDelete(rowMenuMember.id);
-            handleRowMenuClose();
-          }}
-          sx={{ color: 'error.main', fontWeight: 600, gap: 1 }}
-        >
-          Delete
-        </MenuItem>
+      {showMobileList ? (
+        !loading && filteredMembers.length === 0 ? (
+          <Section padding="none">{emptyState}</Section>
+        ) : (
+          <MemberMobileList members={filteredMembers} loading={loading} selectMode={selectMode} selectedIds={selectedMemberIds} onToggle={toggleOne} onOpen={setSelectedMember} />
+        )
+      ) : (
+        <Section padding="none">
+          {effectiveView === 'grid' && !loading && filteredMembers.length > 0 ? (
+            <MemberDirectory members={filteredMembers} selectedIds={selectedMemberIds} onSelectionChange={setSelectedMemberIds} onOpen={setSelectedMember} onMenu={openRowMenu} />
+          ) : (
+            <DataList
+              ariaLabel="Members"
+              columns={columns}
+              rows={filteredMembers}
+              loading={loading}
+              onRowClick={setSelectedMember}
+              empty={emptyState}
+              rowActions={(row) => (
+                <IconButton size="small" aria-label={`Actions for ${row.name}`} onClick={(event) => openRowMenu(event, row)}><MoreHorizontal {...ICON} /></IconButton>
+              )}
+            />
+          )}
+        </Section>
+      )}
+
+      <Menu anchorEl={exportAnchor} open={Boolean(exportAnchor)} onClose={() => setExportAnchor(null)}>
+        <MenuItem onClick={() => handleExport('pdf')}><ListItemIcon><FileText {...ICON} /></ListItemIcon>Export as PDF</MenuItem>
+        <MenuItem onClick={() => handleExport('excel')}><ListItemIcon><FileSpreadsheet {...ICON} /></ListItemIcon>Export as Excel</MenuItem>
+      </Menu>
+      <Menu anchorEl={moreAnchor} open={Boolean(moreAnchor)} onClose={() => setMoreAnchor(null)}>
+        {isPhone && [
+          <MenuItem key="import" onClick={() => { setMoreAnchor(null); setOpenImport(true); }}><ListItemIcon><Upload {...ICON} /></ListItemIcon>Import members</MenuItem>,
+          <MenuItem key="pdf" disabled={filteredMembers.length === 0} onClick={() => handleExport('pdf')}><ListItemIcon><FileText {...ICON} /></ListItemIcon>Export as PDF</MenuItem>,
+          <MenuItem key="excel" disabled={filteredMembers.length === 0} onClick={() => handleExport('excel')}><ListItemIcon><FileSpreadsheet {...ICON} /></ListItemIcon>Export as Excel</MenuItem>,
+          <Divider key="divider" />,
+        ]}
+        <MenuItem onClick={() => { setMoreAnchor(null); setOpenQr(true); }}><ListItemIcon><QrCode {...ICON} /></ListItemIcon>Join QR code</MenuItem>
+        <MenuItem onClick={syncMemberIds}><ListItemIcon><Hash {...ICON} /></ListItemIcon>Re-number member IDs</MenuItem>
+      </Menu>
+      <Menu anchorEl={rowMenu.anchor} open={Boolean(rowMenu.anchor)} onClose={closeRowMenu}>
+        <MenuItem onClick={() => { if (rowMenu.member) setSelectedMember(rowMenu.member); closeRowMenu(); }}>View Details</MenuItem>
+        <MenuItem onClick={() => { if (rowMenu.member) handleDelete(rowMenu.member.id); closeRowMenu(); }} sx={{ color: 'error.main' }}>Delete</MenuItem>
       </Menu>
 
-    </Box>
+      <AddMemberDialog open={openAdd} onClose={() => setOpenAdd(false)} onAddMember={handleAddMember} directory={directory} />
+      <MemberImportDialog open={openImport} onClose={() => setOpenImport(false)} existingNames={existingNames} forcedBranch={isBranchRestricted ? userBranch : undefined} onImport={handleImport} />
+      <JoinQrDialog open={openQr} onClose={() => setOpenQr(false)} />
+      {selectedMember && (
+        <MemberDetailsDialog
+          open={selectedMember !== null}
+          onClose={() => setSelectedMember(null)}
+          member={selectedMember}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+          directory={directory}
+        />
+      )}
+    </div>
   );
 };
 

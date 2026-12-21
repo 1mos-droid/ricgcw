@@ -1,0 +1,93 @@
+/*
+ * Sanctuary v2 styles for the third-party UI adapters in src/components/ui.
+ * Kokonut UI (MIT), Watermelon UI, Rare UI and SmoothUI interactions are kept;
+ * only the visual layer is re-themed onto the v2 tokens from src/index.css.
+ */
+
+/* ---------- Kokonut slide-text button ---------- */
+.ui-slide { overflow: hidden; max-width: 100%; }
+.ui-slide-labels { display: grid; justify-items: center; min-width: 0; overflow: hidden; }
+.ui-slide-front,
+.ui-slide-back {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  transition: transform var(--duration-base, 200ms) var(--ease-out, ease-out), opacity var(--duration-base, 200ms) var(--ease-out, ease-out);
+}
+.ui-slide-back { transform: translateY(110%); opacity: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .ui-slide:not(.Mui-disabled):not([aria-busy='true']):hover .ui-slide-front { transform: translateY(-110%); opacity: 0; }
+  .ui-slide:not(.Mui-disabled):not([aria-busy='true']):hover .ui-slide-back { transform: translateY(0); opacity: 1; }
+}
+.ui-slide:not(.Mui-disabled):not([aria-busy='true']):focus-visible .ui-slide-front { transform: translateY(-110%); opacity: 0; }
+.ui-slide:not(.Mui-disabled):not([aria-busy='true']):focus-visible .ui-slide-back { transform: translateY(0); opacity: 1; }
+
+/* ---------- Kokonut loader ---------- */
+.ui-loader { display: grid; justify-items: center; gap: 20px; color: var(--color-primary); }
+.ui-loader-rings { position: relative; width: 120px; height: 120px; display: grid; place-items: center; }
+.ui-loader-ring { position: absolute; inset: 0; border-radius: 50%; animation: ui-orbit linear infinite; }
+.ui-loader output { display: grid; gap: 6px; text-align: center; }
+.ui-loader output strong { color: var(--text-primary); font-family: var(--font-stack); font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.ui-loader output span { color: var(--text-secondary); font-size: 12.5px; }
+@keyframes ui-orbit { to { transform: rotate(360deg); } }
+
+/* ---------- Watermelon continuous tabs (segmented control) ---------- */
+.ui-seg.MuiTabs-root {
+  min-height: 0;
+  padding: 3px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+}
+.ui-seg .MuiTabs-flexContainer { gap: 2px; }
+.ui-seg .MuiTab-root {
+  min-height: 34px;
+  padding: 0;
+  min-width: 0;
+  text-transform: none;
+  font-family: var(--font-stack);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-secondary);
+  border-radius: 7px;
+  opacity: 1;
+  transition: color var(--duration-fast, 150ms) ease-out;
+}
+.ui-seg .MuiTab-root:hover { color: var(--text-primary); }
+.ui-seg .MuiTab-root.Mui-selected { color: var(--text-primary); }
+.ui-seg .MuiTab-root.Mui-disabled { color: var(--text-tertiary); }
+.ui-seg .MuiTab-root.Mui-focusVisible { outline: 2px solid var(--focus-ring, var(--color-primary)); outline-offset: -2px; }
+.ui-seg-label { position: relative; display: grid; place-items: center; width: 100%; min-height: 34px; padding: 6px 12px; box-sizing: border-box; }
+.ui-seg-label > span:last-child { position: relative; z-index: 1; white-space: nowrap; }
+.ui-seg-pill {
+  position: absolute;
+  inset: 0;
+  background: var(--bg-canvas);
+  border-radius: 7px;
+  box-shadow: 0 1px 2px rgba(15, 15, 20, 0.08), 0 0 0 1px var(--border-color);
+}
+@media (pointer: coarse) {
+  .ui-seg .MuiTab-root,
+  .ui-seg-label { min-height: 40px; }
+}
+
+/* ---------- Rare password strength ---------- */
+.ui-pass-strength { display: flex; align-items: center; gap: 12px; padding-top: 8px; font-size: 12.5px; color: var(--text-secondary); }
+.ui-pass-bars { display: flex; flex: 1; gap: 4px; }
+.ui-pass-bars i { height: 4px; border-radius: 999px; flex: 1; background: var(--border-color); transition: background var(--duration-base, 200ms) ease-out; }
+.ui-pass-strength[data-level='1'] .ui-pass-bars i[data-filled='true'] { background: var(--color-error); }
+.ui-pass-strength[data-level='2'] .ui-pass-bars i[data-filled='true'] { background: var(--color-warning); }
+.ui-pass-strength[data-level='3'] .ui-pass-bars i[data-filled='true'] { background: var(--color-primary); }
+.ui-pass-strength[data-level='4'] .ui-pass-bars i[data-filled='true'] { background: var(--color-success); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-loader-ring { animation: none; }
+  .ui-slide .ui-slide-front { transition: none; transform: none !important; opacity: 1 !important; }
+  .ui-slide .ui-slide-back { display: none; }
+  .ui-pass-bars i { transition: none; }
+}

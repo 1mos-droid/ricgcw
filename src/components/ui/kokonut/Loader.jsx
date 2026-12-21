@@ -1,6 +1,7 @@
 // Adapted from Kokonut UI loader. Copyright (c) 2025 kokonutUI, MIT.
 // Original currentColor ring masks; local CSS replaces Tailwind utilities.
 import React from 'react';
+import '../ui.css';
 
 const ringMask = (stops) => `radial-gradient(circle at 50% 50%, ${stops})`;
 const RINGS = [
@@ -12,9 +13,9 @@ const RINGS = [
 
 export default function Loader({ title, subtitle, children }) {
   return (
-    <div className="ku-loader">
-      <div className="ku-loader-rings" aria-hidden="true">
-        {RINGS.map(({ id, stops, ...style }) => <div key={id} className="ku-loader-ring" style={{ ...style, mask: ringMask(stops), WebkitMask: ringMask(stops) }} />)}
+    <div className="ui-loader">
+      <div className="ui-loader-rings" aria-hidden="true">
+        {RINGS.map(({ id, stops, ...style }) => <div key={id} className="ui-loader-ring" style={{ ...style, mask: ringMask(stops), WebkitMask: ringMask(stops) }} />)}
         {children}
       </div>
       <output aria-live="polite"><strong>{title}</strong><span>{subtitle}</span></output>

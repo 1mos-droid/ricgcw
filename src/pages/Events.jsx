@@ -1,590 +1,276 @@
-import Button from '../components/ui/kokonut/SlideTextButton';
-import WorkspacePageHeader from '../components/organisms/WorkspacePageHeader';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { motion } from 'motion/react';
-import { format } from 'date-fns';
+import { Button, MenuItem, Skeleton, Stack, TextField, ToggleButton, ToggleButtonGroup, useMediaQuery, useTheme } from '@mui/material';
+import { useSearchParams } from 'react-router-dom';
+import { startOfMonth } from 'date-fns';
+import { CalendarDays, CalendarPlus, LayoutGrid, List, Plus } from 'lucide-react';
 import { useWorkspace } from '../context/WorkspaceContext';
-import { 
-  Box, 
-  Typography, 
-  Grid, 
-  Card, 
-  TextField, 
-  Chip,
-  IconButton,
-  useTheme,
-  Avatar,
-  CircularProgress,
-  InputAdornment,
-  Skeleton,
-  Tooltip,
-  Switch, 
-  FormControlLabel,
-  alpha,
-  Stack,
-  Container,
-  Paper
-} from '@mui/material';
-import { 
-  Calendar as CalendarIcon, 
-  Clock, 
-  MapPin, 
-  Plus, 
-  Trash2, 
-  Edit,
-  Video, 
-  Wifi,
-  Globe,
-  Sparkles,
-  Upload,
-  Image as ImageIcon,
-  X
-} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import PageHeader from '../components/page/PageHeader';
+import Toolbar from '../components/page/Toolbar';
+import EmptyState from '../components/page/EmptyState';
+import StatusChip from '../components/page/StatusChip';
 import EditEventDialog from '../components/EditEventDialog';
+import CreateEventDialog from '../components/events/CreateEventDialog';
+import EventAgenda from '../components/events/EventAgenda';
+import EventMonthGrid from '../components/events/EventMonthGrid';
+import NextEventHero from '../components/events/NextEventHero';
+import { EVENT_CATEGORIES, byEventDate, filterEvents, isUpcomingEvent } from '../components/events/eventUtils';
 
 import { db } from '../firebase';
 import { collection, getDocs, addDoc, doc, setDoc, deleteDoc } from 'firebase/firestore';
-import { safeParseDate, getISOStringDate } from '../utils/dateUtils';
 import { uploadToHuggingFace } from '../utils/huggingFaceApi';
-import { isImageFile, compressImage } from '../utils/imageCompressor';
+
+const ICON = { size: 18, strokeWidth: 1.75 };
+// Mirrors isStaff() in firestore.rules: only these roles may write events.
+const EVENT_EDITOR_ROLES = ['developer', 'admin', 'branch_admin'];
 
 const Events = () => {
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'), { noSsr: true });
   const { filterData, isBranchRestricted, userBranch, showNotification, showConfirmation } = useWorkspace();
-  
+  const { hasRole } = useAuth();
+  const canCreate = hasRole(EVENT_EDITOR_ROLES);
+  const [searchParams, setSearchParams] = useSearchParams();
+
   // --- STATE ---
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
-  const [flierFile, setFlierFile] = useState(null);
-  const [flierPreview, setFlierPreview] = useState(null);
-  const [compressing, setCompressing] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createDate, setCreateDate] = useState('');
+  const [view, setView] = useState(() => (isMobile ? 'agenda' : 'month'));
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('all');
+  const [mode, setMode] = useState('all');
+  const [month, setMonth] = useState(() => startOfMonth(new Date()));
+  const [selectedDay, setSelectedDay] = useState(() => new Date());
 
-  useEffect(() => {
-    if (!flierFile) {
-      setFlierPreview(null);
-      return;
-    }
-    const objectUrl = URL.createObjectURL(flierFile);
-    setFlierPreview(objectUrl);
-    return () => {
-      URL.revokeObjectURL(objectUrl);
-    };
-  }, [flierFile]);
+  const defaultLocation = isBranchRestricted ? `${userBranch} Sanctuary` : '';
 
-  // Form State
-  const [formData, setFormData] = useState({
-    name: '',
-    date: '',
-    time: '',
-    location: isBranchRestricted ? `${userBranch} Sanctuary` : '',
-    isOnline: false 
-  });
-
-  const filteredEvents = useMemo(() => filterData(events), [events, filterData]);
+  const scopedEvents = useMemo(() => filterData(events), [events, filterData]);
+  const visibleEvents = useMemo(
+    () => filterEvents(scopedEvents, { query, category, mode }),
+    [scopedEvents, query, category, mode],
+  );
+  const nextEvent = scopedEvents[0] || null;
+  const isFiltered = Boolean(query.trim()) || category !== 'all' || mode !== 'all';
 
   const fetchEvents = useCallback(async () => {
     try {
       setLoading(true);
-      const querySnapshot = await getDocs(collection(db, "events"));
-      const eventsData = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      
+      const querySnapshot = await getDocs(collection(db, 'events'));
+      const eventsData = querySnapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
       const now = new Date();
-      
-      const upcomingEvents = (eventsData || []).filter(event => {
-        if (!event.date) return false;
-        const isBirthday = event.name && (event.name.includes('🎂') || event.name.toLowerCase().includes('birthday'));
-        const eventDateStr = getISOStringDate(event.date); // Get YYYY-MM-DD
-        const eventTime = event.time && (!isBirthday || event.time !== '00:00') ? event.time : (isBirthday ? '10:30' : (event.time || '00:00'));
-        const eventDateTime = new Date(`${eventDateStr}T${eventTime}`);
-        
-        // If eventDateTime is invalid, fallback to checking just the date
-        if (isNaN(eventDateTime.getTime())) {
-          const justDate = safeParseDate(event.date);
-          if (isBirthday) {
-            justDate.setHours(10, 30, 0, 0);
-          } else {
-            justDate.setHours(23, 59, 59, 999); // Allow until end of day
-          }
-          return justDate >= now;
-        }
-        
-        return eventDateTime >= now;
-      });
-
-      const sorted = upcomingEvents.sort((a, b) => safeParseDate(a.date) - safeParseDate(b.date));
-      setEvents(sorted);
+      setEvents((eventsData || []).filter((event) => isUpcomingEvent(event, now)).sort(byEventDate));
     } catch (err) {
-      console.error("Calendar Sync Error:", err);
-      showNotification("Failed to sync events.", "error");
+      console.error('Calendar Sync Error:', err);
+      showNotification('Failed to sync events.', 'error');
     } finally {
       setLoading(false);
     }
   }, [showNotification]);
 
   useEffect(() => {
-    document.title = 'Church Events & Calendar | RICGCW';
+    document.title = 'Events | RICGCW';
   }, []);
 
   useEffect(() => {
     fetchEvents();
   }, [fetchEvents]);
 
-  const handleChange = (e) => {
-    const { name, value, type, checked } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: type === 'checkbox' ? checked : value
-    }));
-  };
-
-  const handleFileChange = async (e) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (!isImageFile(file)) {
-        showNotification("Please select an image file for the flier.", "warning");
-        return;
-      }
-      try {
-        setCompressing(true);
-        const compressed = await compressImage(file);
-        setFlierFile(compressed);
-      } catch (err) {
-        console.warn("Compression fallback:", err);
-        setFlierFile(file);
-      } finally {
-        setCompressing(false);
-      }
-    }
-  };
-
-  const handleCreateEvent = async (e) => {
-    e.preventDefault();
+  const handleCreateEvent = async ({ formData, flierFile, flierPreview }) => {
     if (!formData.name || !formData.date || !formData.time) {
-      showNotification("Please fill in all required fields.", "warning");
-      return;
+      showNotification('Please fill in all required fields.', 'warning');
+      return false;
     }
-
-    setSubmitting(true);
-    // 1. Create a local preview URL for instant UI feedback if there's a flier
+    // Local preview URL gives instant feedback while the Hugging Face copy propagates.
     const localFlierPreview = flierPreview;
-
     try {
       let flierUrl = null;
       if (flierFile) {
-        // The utility now handles unique filename and root path
         flierUrl = await uploadToHuggingFace(flierFile);
       }
-
+      const { category: eventCategory, ...rest } = formData;
       const eventData = {
-        ...formData,
-        date: new Date(formData.date).toISOString(), 
+        ...rest,
+        ...(eventCategory ? { category: eventCategory } : {}),
+        date: new Date(formData.date).toISOString(),
         location: formData.location || (formData.isOnline ? 'Zoom / Online' : (isBranchRestricted ? `${userBranch} Sanctuary` : 'Main Auditorium')),
-        branch: isBranchRestricted ? userBranch : 'Main', 
+        branch: isBranchRestricted ? userBranch : 'Main',
         createdAt: new Date().toISOString(),
-        flierUrl
+        flierUrl,
       };
 
-      const docRef = await addDoc(collection(db, "events"), eventData);
-      
-      // Update local state with the new event, using the local preview URL if available
-      // to bypass Hugging Face propagation delay.
+      const docRef = await addDoc(collection(db, 'events'), eventData);
       const newEvent = { id: docRef.id, ...eventData, flierUrl: localFlierPreview || flierUrl };
-      setEvents(prev => [...prev, newEvent].sort((a, b) => safeParseDate(a.date) - safeParseDate(b.date)));
-      
-      setFormData({ name: '', date: '', time: '', location: isBranchRestricted ? `${userBranch} Sanctuary` : '', isOnline: false });
-      setFlierFile(null);
-      showNotification("Event scheduled successfully!", "success");
+      setEvents((prev) => [...prev, newEvent].sort(byEventDate));
+      showNotification('Event scheduled successfully!', 'success');
+      return true;
     } catch (error) {
-      console.error("Schedule Event Error:", error);
-      showNotification("Failed to schedule event.", "error");
-    } finally {
-      setSubmitting(false);
+      console.error('Schedule Event Error:', error);
+      showNotification('Failed to schedule event.', 'error');
+      return false;
     }
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = useCallback((id) => {
     showConfirmation({
-      title: "Delete Event",
-      message: "Delete this event permanently?",
+      title: 'Delete Event',
+      message: 'Delete this event permanently?',
       onConfirm: async () => {
         try {
-          await deleteDoc(doc(db, "events", id));
-          await fetchEvents(); 
-          showNotification("Event deleted.", "info");
+          await deleteDoc(doc(db, 'events', id));
+          await fetchEvents();
+          showNotification('Event deleted.', 'info');
         } catch (err) {
-          console.error("Delete Event Error:", err);
-          showNotification('Failed to delete event.', "error");
+          console.error('Delete Event Error:', err);
+          showNotification('Failed to delete event.', 'error');
         }
-      }
+      },
     });
-  };
+  }, [showConfirmation, fetchEvents, showNotification]);
 
   const handleEditEvent = async (id, updatedEvent) => {
     try {
-      await setDoc(doc(db, "events", id), updatedEvent, { merge: true });
+      await setDoc(doc(db, 'events', id), updatedEvent, { merge: true });
       await fetchEvents();
       setEditingEvent(null);
-      showNotification("Event updated successfully.", "success");
+      showNotification('Event updated successfully.', 'success');
     } catch (err) {
-      console.error("Update Event Error:", err);
-      showNotification('Failed to update event.', "error");
+      console.error('Update Event Error:', err);
+      showNotification('Failed to update event.', 'error');
     }
   };
 
-  const containerVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.4 } }
+  const openCreate = useCallback((date = '') => {
+    setCreateDate(date);
+    setCreateOpen(true);
+  }, []);
+
+  // Deep link from dashboard quick actions: /events?action=new
+  useEffect(() => {
+    if (searchParams.get('action') !== 'new') return;
+    if (canCreate) openCreate();
+    const next = new URLSearchParams(searchParams);
+    next.delete('action');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams, canCreate, openCreate]);
+
+  // Read-only for roles that Firestore rules would refuse anyway.
+  const editHandler = canCreate ? setEditingEvent : undefined;
+  const deleteHandler = canCreate ? handleDelete : undefined;
+
+  const clearFilters = () => { setQuery(''); setCategory('all'); setMode('all'); };
+
+  const renderBody = () => {
+    if (loading) {
+      return (
+        <Stack spacing={1}>
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} variant="rounded" height={84} sx={{ borderRadius: 'var(--radius-md)' }} />)}
+        </Stack>
+      );
+    }
+    if (view === 'agenda' && visibleEvents.length === 0) {
+      return isFiltered ? (
+        <EmptyState
+          icon={CalendarDays}
+          title="No events match"
+          description="Try a different search or clear the filters."
+          action={<Button variant="outlined" color="inherit" onClick={clearFilters}>Clear filters</Button>}
+        />
+      ) : (
+        <EmptyState
+          icon={CalendarPlus}
+          title="Nothing on the calendar yet"
+          description="Schedule the next service or gathering so everyone knows what's coming."
+          action={canCreate && <Button variant="contained" startIcon={<Plus {...ICON} />} onClick={() => openCreate()}>New event</Button>}
+        />
+      );
+    }
+    if (view === 'agenda') {
+      return <EventAgenda events={visibleEvents} onEdit={editHandler} onDelete={deleteHandler} />;
+    }
+    return (
+      <EventMonthGrid
+        events={visibleEvents}
+        month={month}
+        onMonthChange={setMonth}
+        selectedDay={selectedDay}
+        onSelectDay={setSelectedDay}
+        onEdit={editHandler}
+        onDelete={deleteHandler}
+        onCreateOnDay={canCreate ? openCreate : undefined}
+      />
+    );
   };
 
   return (
-    <Box component={motion.div} variants={containerVariants} initial="hidden" animate="visible" sx={{ pb: 8 }}>
-      
-      <WorkspacePageHeader section="Gatherings & ministry" title="Event Schedule" description="Plan the services, gatherings, and moments that bring us together." />
+    <Stack spacing={2.5} sx={{ pb: 6 }}>
+      <PageHeader
+        title="Events"
+        description="Services, gatherings and moments coming up."
+        meta={!loading && <StatusChip tone="brand" label={`${scopedEvents.length} upcoming`} />}
+        actions={canCreate && (
+          <Button variant="contained" startIcon={<Plus {...ICON} />} onClick={() => openCreate()}>
+            New event
+          </Button>
+        )}
+      />
 
-      <Grid container spacing={4}>
-        
-        {/* --- LEFT COL: CREATOR FORM --- */}
-        <Grid size={{ xs: 12, md: 4 }}>
-          <Card sx={{ 
-            p: 3, 
-            position: { md: 'sticky' }, 
-            top: { md: 20 },
-            boxShadow: theme.shadows[4],
-            borderRadius: 5,
-            border: `1px solid ${theme.palette.divider}`,
-            bgcolor: alpha(theme.palette.background.paper, 0.8),
-            backdropFilter: 'blur(20px)'
-          }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3, pb: 2, borderBottom: `1px solid ${theme.palette.divider}` }}>
-              <Avatar sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1), color: theme.palette.primary.main, width: 48, height: 48, borderRadius: 3 }}>
-                <Plus size={24} />
-              </Avatar>
-              <Box>
-                <Typography variant="h6" sx={{ fontWeight: 800 }}>Create Event</Typography>
-                <Typography variant="caption" color="text.secondary">Add to calendar</Typography>
-              </Box>
-            </Box>
+      {!loading && nextEvent && <NextEventHero event={nextEvent} onEdit={editHandler} />}
 
-            <form onSubmit={handleCreateEvent}>
-              <Grid container spacing={2}>
-                <Grid size={{ xs: 12 }}>
-                  <TextField
-                    fullWidth
-                    label="Event Title"
-                    name="name"
-                    value={formData.name}
-                    onChange={handleChange}
-                    placeholder="e.g. Annual Gala"
-                    variant="outlined"
-                    InputLabelProps={{ shrink: true }}
-                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }}
-                  />
-                </Grid>
+      <Toolbar
+        search={{ value: query, onChange: setQuery, placeholder: 'Search events or venues' }}
+        filters={(
+          <>
+            <TextField
+              select
+              size="small"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              aria-label="Category"
+              sx={{ minWidth: 150 }}
+            >
+              <MenuItem value="all">All categories</MenuItem>
+              <MenuItem value="General">General</MenuItem>
+              <MenuItem value="Birthday">Birthday</MenuItem>
+              {EVENT_CATEGORIES.map((c) => <MenuItem key={c.value} value={c.value}>{c.value}</MenuItem>)}
+            </TextField>
+            <ToggleButtonGroup size="small" exclusive value={mode} onChange={(_, next) => next && setMode(next)} aria-label="Format">
+              <ToggleButton value="all">All</ToggleButton>
+              <ToggleButton value="in_person">In person</ToggleButton>
+              <ToggleButton value="online">Online</ToggleButton>
+            </ToggleButtonGroup>
+          </>
+        )}
+        actions={(
+          <ToggleButtonGroup size="small" exclusive value={view} onChange={(_, next) => next && setView(next)} aria-label="Calendar view">
+            <ToggleButton value="month" aria-label="Month view" sx={{ gap: 0.75 }}><LayoutGrid {...ICON} />Month</ToggleButton>
+            <ToggleButton value="agenda" aria-label="Agenda view" sx={{ gap: 0.75 }}><List {...ICON} />Agenda</ToggleButton>
+          </ToggleButtonGroup>
+        )}
+      />
 
-                <Grid size={{ xs: 6 }}>
-                  <TextField
-                    fullWidth
-                    type="date"
-                    label="Date"
-                    name="date"
-                    value={formData.date}
-                    onChange={handleChange}
-                    InputLabelProps={{ shrink: true }}
-                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }}
-                  />
-                </Grid>
+      {renderBody()}
 
-                <Grid size={{ xs: 6 }}>
-                  <TextField
-                    fullWidth
-                    type="time"
-                    label="Time"
-                    name="time"
-                    value={formData.time}
-                    onChange={handleChange}
-                    InputLabelProps={{ shrink: true }}
-                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }}
-                  />
-                </Grid>
+      <CreateEventDialog
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onCreate={handleCreateEvent}
+        events={scopedEvents}
+        defaultLocation={defaultLocation}
+        initialDate={createDate}
+        onInvalidFile={() => showNotification('Please select an image file for the flier.', 'warning')}
+      />
 
-                <Grid size={{ xs: 12 }}>
-                  <Paper variant="outlined" sx={{ p: 2, borderRadius: 3, bgcolor: alpha(theme.palette.action.hover, 0.5) }}>
-                    <FormControlLabel
-                      control={
-                        <Switch 
-                          checked={formData.isOnline} 
-                          onChange={handleChange} 
-                          name="isOnline" 
-                          color="primary"
-                        />
-                      }
-                      label={
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                          <Avatar sx={{ width: 32, height: 32, borderRadius: 2, bgcolor: formData.isOnline ? theme.palette.success.main : theme.palette.action.disabled }}>
-                             {formData.isOnline ? <Globe size={16} color="#fff" /> : <MapPin size={16} color="#fff" />}
-                          </Avatar>
-                          <Typography variant="body2" fontWeight={700}>{formData.isOnline ? "Virtual Event" : "In-Person Event"}</Typography>
-                        </Box>
-                      }
-                    />
-                  </Paper>
-                </Grid>
-
-                <Grid size={{ xs: 12 }}>
-                  <TextField
-                    fullWidth
-                    label={formData.isOnline ? "Link / Platform" : "Location"}
-                    name="location"
-                    value={formData.location}
-                    onChange={handleChange}
-                    placeholder={formData.isOnline ? "e.g. Zoom Link" : "Main Auditorium"}
-                    InputProps={{
-                      startAdornment: (
-                        <InputAdornment position="start">
-                          {formData.isOnline ? <Video size={18} /> : <MapPin size={18} />}
-                        </InputAdornment>
-                      ),
-                    }}
-                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }}
-                  />
-                </Grid>
-
-                <Grid size={{ xs: 12 }}>
-                  <Box>
-                    <input
-                      accept="image/*"
-                      style={{ display: 'none' }}
-                      id="event-flier-upload"
-                      type="file"
-                      onChange={handleFileChange}
-                    />
-                    <label htmlFor="event-flier-upload">
-                      <Box sx={{
-                        border: `2px dashed ${flierFile ? theme.palette.primary.main : theme.palette.divider}`,
-                        borderRadius: 3,
-                        p: flierFile ? 1.5 : 2,
-                        textAlign: 'center',
-                        cursor: 'pointer',
-                        bgcolor: flierFile ? alpha(theme.palette.primary.main, 0.05) : alpha(theme.palette.action.hover, 0.3),
-                        transition: 'all 0.2s',
-                        '&:hover': {
-                          borderColor: theme.palette.primary.main,
-                          bgcolor: alpha(theme.palette.primary.main, 0.05)
-                        }
-                      }}>
-                        {compressing ? (
-                          <Stack direction="row" spacing={1.5} alignItems="center" justifyContent="center">
-                            <CircularProgress size={18} color="primary" />
-                            <Typography variant="caption" fontWeight={700} color="primary">Optimizing image for upload...</Typography>
-                          </Stack>
-                        ) : flierFile ? (
-                          <Stack direction="row" spacing={2} alignItems="center" justifyContent="center">
-                            <Box sx={{ position: 'relative' }}>
-                                <Avatar 
-                                    src={flierPreview} 
-                                    variant="rounded" 
-                                    sx={{ width: 40, height: 40, borderRadius: 1.5 }} 
-                                />
-                                <IconButton 
-                                    size="small" 
-                                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); setFlierFile(null); }}
-                                    sx={{ position: 'absolute', top: -10, right: -10, bgcolor: theme.palette.error.main, color: '#fff', '&:hover': { bgcolor: theme.palette.error.dark }, width: 20, height: 20 }}
-                                >
-                                    <X size={12} />
-                                </IconButton>
-                            </Box>
-                            <Typography variant="caption" fontWeight={700} noWrap sx={{ maxWidth: 150 }}>{flierFile.name}</Typography>
-                          </Stack>
-                        ) : (
-                          <Stack direction="row" spacing={1} alignItems="center" justifyContent="center">
-                            <Upload size={18} color={theme.palette.text.secondary} />
-                            <Typography variant="caption" fontWeight={700} color="text.secondary">Upload Event Flier</Typography>
-                          </Stack>
-                        )}
-                      </Box>
-                    </label>
-                  </Box>
-                </Grid>
-
-                <Grid size={{ xs: 12 }}>
-                  <Button 
-                    type="submit" 
-                    variant="contained" 
-                    fullWidth 
-                    size="large"
-                    disabled={submitting || compressing}
-                    sx={{ mt: 1, py: 1.8, borderRadius: 3, fontWeight: 800, boxShadow: theme.shadows[4] }}
-                  >
-                    {submitting ? <CircularProgress size={24} color="inherit" /> : compressing ? 'Optimizing Image...' : 'Publish Event'}
-                  </Button>
-                </Grid>
-              </Grid>
-            </form>
-          </Card>
-        </Grid>
-
-        {/* --- RIGHT COL: AGENDA LIST --- */}
-        <Grid size={{ xs: 12, md: 8 }}>
-          <Stack spacing={2}>
-            {loading ? (
-               Array.from(new Array(3)).map((_, i) => (
-                 <Card key={i} sx={{ p: 2, display: 'flex', alignItems: 'center', borderRadius: 4 }}>
-                   <Skeleton variant="rounded" width={100} height={100} sx={{ mr: 3, borderRadius: 3 }} />
-                   <Box sx={{ flexGrow: 1 }}>
-                     <Skeleton width="60%" height={28} sx={{ mb: 1 }} />
-                     <Skeleton width="40%" height={20} />
-                   </Box>
-                 </Card>
-               ))
-            ) : filteredEvents.length === 0 ? (
-              <Box sx={{ textAlign: 'center', py: 10, opacity: 0.6, bgcolor: alpha(theme.palette.background.paper, 0.5), borderRadius: 6 }}>
-                <Box sx={{ bgcolor: alpha(theme.palette.text.secondary, 0.1), width: 80, height: 80, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', mx: 'auto', mb: 2 }}>
-                    <CalendarIcon size={40} />
-                </Box>
-                <Typography variant="h6" fontWeight={700}>No upcoming events</Typography>
-                <Typography variant="body2">Your schedule is clear.</Typography>
-              </Box>
-            ) : (
-              filteredEvents.map((event) => {
-                const eventDate = safeParseDate(event.date);
-                return (
-                <Card 
-                  key={event.id}
-                  sx={{ 
-                    p: 0, 
-                    display: 'flex', 
-                    flexDirection: { xs: 'column', sm: 'row' },
-                    alignItems: { xs: 'stretch', sm: 'center' },
-                    transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-                    '&:hover': { transform: 'translateY(-4px)', boxShadow: theme.shadows[8] },
-                    borderRadius: 5,
-                    overflow: 'hidden',
-                    border: `1px solid ${theme.palette.divider}`
-                  }}
-                >
-                  {/* Date Block */}
-                  <Box sx={{ 
-                    display: 'flex', 
-                    flexDirection: { xs: 'row', sm: 'column' }, 
-                    alignItems: 'center', 
-                    justifyContent: 'center',
-                    p: { xs: 2, sm: 3 },
-                    background: `linear-gradient(135deg, ${theme.palette.primary.main} 0%, ${theme.palette.primary.dark} 100%)`,
-                    position: 'relative',
-                    overflow: 'hidden',
-                    color: '#fff',
-                    minWidth: { sm: 130 },
-                    minHeight: { sm: 130 },
-                    gap: { xs: 2, sm: 0 },
-                    textAlign: 'center',
-                    zIndex: 1
-                  }}>
-                    {event.flierUrl && (
-                        <Box 
-                            component="img"
-                            src={event.flierUrl}
-                            crossOrigin="anonymous"
-                            sx={{
-                                position: 'absolute',
-                                top: 0,
-                                left: 0,
-                                width: '100%',
-                                height: '100%',
-                                objectFit: 'cover',
-                                opacity: 0.4,
-                                zIndex: -1
-                            }}
-                        />
-                    )}
-                    <Typography variant="h3" sx={{ fontWeight: 800, lineHeight: 1 }}>
-                      {format(eventDate, 'dd')}
-                    </Typography>
-                    <Typography variant="caption" sx={{ textTransform: 'uppercase', fontWeight: 800, opacity: 0.9, letterSpacing: 1.5, mt: { sm: 0.5 } }}>
-                      {format(eventDate, 'MMM')}
-                    </Typography>
-                  </Box>
-
-                  {/* Details */}
-                  <Box sx={{ flexGrow: 1, p: 3 }}>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                        {event.flierUrl && (
-                            <Avatar 
-                                src={event.flierUrl} 
-                                variant="rounded" 
-                                sx={{ width: 40, height: 40, borderRadius: 1.5, cursor: 'pointer' }}
-                                onClick={() => window.open(event.flierUrl, '_blank')}
-                            />
-                        )}
-                        <Typography variant="h6" sx={{ fontWeight: 800, color: theme.palette.text.primary, lineHeight: 1.2 }}>
-                            {event.name}
-                        </Typography>
-                      </Box>
-                      {event.isOnline && (
-                        <Chip 
-                          icon={<Wifi size={12} />} 
-                          label="Online" 
-                          size="small" 
-                          color="success" 
-                          variant="outlined"
-                          sx={{ height: 24, fontWeight: 700, borderRadius: 1 }} 
-                        />
-                      )}
-                    </Box>
-                    
-                    <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mt: 2, color: theme.palette.text.secondary }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Clock size={16} color={theme.palette.primary.main} />
-                        <Typography variant="body2" fontWeight={600}>{event.time}</Typography>
-                      </Box>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        {event.isOnline ? <Video size={16} color={theme.palette.primary.main} /> : <MapPin size={16} color={theme.palette.primary.main} />}
-                        <Typography variant="body2" fontWeight={600}>{event.location}</Typography>
-                      </Box>
-                    </Stack>
-                  </Box>
-
-                  {/* Actions */}
-                  <Box sx={{ 
-                    display: 'flex', 
-                    flexDirection: { xs: 'row', sm: 'column' },
-                    gap: 1, 
-                    p: 2, 
-                    borderTop: { xs: `1px solid ${theme.palette.divider}`, sm: 'none' },
-                    borderLeft: { sm: `1px solid ${theme.palette.divider}` },
-                    justifyContent: { xs: 'flex-end', sm: 'center' },
-                    bgcolor: theme.palette.action.hover
-                  }}>
-                    <Tooltip title="Edit">
-                      <IconButton size="small" onClick={() => setEditingEvent(event)} sx={{ color: theme.palette.text.secondary, '&:hover': { color: theme.palette.primary.main } }}>
-                        <Edit size={18} />
-                      </IconButton>
-                    </Tooltip>
-                    <Tooltip title="Delete">
-                      <IconButton size="small" onClick={() => handleDelete(event.id)} sx={{ color: theme.palette.text.secondary, '&:hover': { color: theme.palette.error.main, bgcolor: alpha(theme.palette.error.main, 0.1) } }}>
-                        <Trash2 size={18} />
-                      </IconButton>
-                    </Tooltip>
-                  </Box>
-                </Card>
-                );
-              })
-            )}
-          </Stack>
-        </Grid>
-
-      </Grid>
-      
       <EditEventDialog
         open={editingEvent !== null}
         onClose={() => setEditingEvent(null)}
         onEditEvent={handleEditEvent}
         event={editingEvent}
+        events={scopedEvents}
       />
-
-    </Box>
+    </Stack>
   );
 };
 

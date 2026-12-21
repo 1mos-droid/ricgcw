@@ -1,42 +1,24 @@
-import React, { useState, useEffect } from 'react';
-import {
-  Box,
-  Typography,
-  Container,
-  Card,
-  TextField,
-  Button,
-  CircularProgress,
-  Stack,
-  alpha,
-  useTheme,
-  Divider,
-  Alert,
-  Checkbox,
-  FormControlLabel
-} from '@mui/material';
-import {
-  Trash2,
-  ShieldAlert,
-  CheckCircle2,
-  Mail,
-  User,
-  Phone,
-  AlertTriangle,
-  ChevronLeft,
-  Info
-} from 'lucide-react';
-import { motion } from 'motion/react';
-import { useNavigate } from 'react-router-dom';
-import { db } from '../firebase';
+import React, { useEffect, useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
+import { Alert, Box, Button, Checkbox, CircularProgress, FormControlLabel, TextField } from '@mui/material';
+import { CheckCircle2, Trash2 } from 'lucide-react';
 import { collection, addDoc } from 'firebase/firestore';
+import { db } from '../firebase';
+import PublicBar from '../components/content/PublicBar';
+import StatePage from '../components/content/StatePage';
+import Section from '../components/page/Section';
+import '../components/content/content.css';
+
+const DELETED = [
+  'Your sign-in account and password',
+  'Your member profile: name, phone, branch, department and address',
+  'Prayer requests and testimonies you submitted',
+  'Check-in history and children’s pickup tag logs',
+];
 
 const AccountDeletion = () => {
-  const theme = useTheme();
-  const navigate = useNavigate();
-
   useEffect(() => {
-    document.title = 'Account & Data Deletion | RICGCW';
+    document.title = 'Delete your account | RICGCW';
   }, []);
 
   const [email, setEmail] = useState('');
@@ -58,10 +40,8 @@ const AccountDeletion = () => {
       setError('Please confirm that you understand this action will permanently delete your account data.');
       return;
     }
-
     setSubmitting(true);
     setError('');
-
     try {
       await addDoc(collection(db, 'account_deletion_requests'), {
         email: email.trim().toLowerCase(),
@@ -70,9 +50,8 @@ const AccountDeletion = () => {
         reason: reason.trim() || 'User requested deletion',
         status: 'pending',
         platform: 'web_request',
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
       });
-
       setSubmitted(true);
     } catch (err) {
       console.error('Account deletion request error:', err);
@@ -84,296 +63,75 @@ const AccountDeletion = () => {
 
   if (submitted) {
     return (
-      <Box sx={{ minHeight: '100vh', bgcolor: theme.palette.background.default, py: { xs: 6, md: 10 } }}>
-        <Container maxWidth="sm">
-          <motion.div initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-            <Card
-              sx={{
-                p: { xs: 4, md: 6 },
-                textAlign: 'center',
-                borderRadius: 6,
-                border: `1px solid ${theme.palette.divider}`,
-                boxShadow: theme.shadows[10]
-              }}
-            >
-              <Box
-                sx={{
-                  width: 80,
-                  height: 80,
-                  borderRadius: '50%',
-                  bgcolor: alpha(theme.palette.success.main, 0.1),
-                  color: theme.palette.success.main,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  mx: 'auto',
-                  mb: 3
-                }}
-              >
-                <CheckCircle2 size={44} />
-              </Box>
-              <Typography variant="h4" fontWeight={900} gutterBottom>
-                Request Submitted
-              </Typography>
-              <Typography variant="body1" color="text.secondary" sx={{ mb: 3, lineHeight: 1.7 }}>
-                We have received your account and data deletion request for <strong>{email}</strong>.
-              </Typography>
-              <Alert severity="info" icon={<Info size={20} />} sx={{ mb: 4, textAlign: 'left', borderRadius: 3 }}>
-                Your authentication credentials, member profile, prayer logs, and associated records will be permanently removed from our active databases within <strong>7 business days</strong>.
-              </Alert>
-              <Stack direction="row" spacing={2} justifyContent="center">
-                <Button
-                  variant="outlined"
-                  onClick={() => navigate('/')}
-                  sx={{ borderRadius: 3, textTransform: 'none', fontWeight: 700 }}
-                >
-                  Return to Home
-                </Button>
-              </Stack>
-            </Card>
-          </motion.div>
-        </Container>
-      </Box>
+      <div className="ct-legal-page">
+        <PublicBar />
+        <StatePage
+          underBar
+          icon={CheckCircle2}
+          tone="success"
+          title="Request received"
+          actions={<Button variant="outlined" component={RouterLink} to="/">Return to home</Button>}
+          footer="Questions? Email privacy@ricgcw.org."
+        >
+          <p className="ct-state-text">
+            We’ll delete the account for <strong className="mono">{email}</strong> and its personal records within <strong>7 business days</strong>.
+          </p>
+        </StatePage>
+      </div>
     );
   }
 
   return (
-    <Box sx={{ minHeight: '100vh', bgcolor: theme.palette.background.default, py: { xs: 4, md: 8 } }}>
-      <Container maxWidth="md">
-        {/* Header */}
-        <Box sx={{ mb: 5, textAlign: 'center' }}>
-          <Box
-            component="img"
-            src="/ricgcw.png"
-            alt="RICGCW Logo"
-            sx={{
-              width: 72,
-              height: 72,
-              mb: 2,
-              objectFit: 'contain',
-              filter: `drop-shadow(0 4px 10px ${alpha(theme.palette.primary.main, 0.2)})`
-            }}
-          />
-          <Typography variant="overline" color="error" fontWeight={800} letterSpacing={2}>
-            GOOGLE PLAY & PRIVACY COMPLIANCE
-          </Typography>
-          <Typography
-            variant="h3"
-            component="h1"
-            fontWeight={900}
-            sx={{ letterSpacing: '-0.02em', mt: 0.5, mb: 1, fontSize: { xs: '1.8rem', md: '2.4rem' } }}
-          >
-            Request Account & Data Deletion
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 620, mx: 'auto', fontWeight: 500 }}>
-            Submit a request to permanently delete your <strong>RICGCW Connect</strong> mobile application and web portal account and all associated personal data.
-          </Typography>
-        </Box>
+    <div className="ct-legal-page">
+      <PublicBar />
+      <StatePage
+        underBar
+        wide
+        icon={Trash2}
+        tone="danger"
+        title="Delete your account"
+        footer={<>Prefer email? Write to <a href="mailto:privacy@ricgcw.org" style={{ color: 'var(--color-primary)' }}>privacy@ricgcw.org</a> from your registered address.</>}
+      >
+        <p className="ct-state-text">
+          Ask us to permanently remove your RICGCW account, in the app and on the web, along with your personal data.
+        </p>
 
-        {/* Data Deletion Details Cards */}
-        <Grid container spacing={3} sx={{ mb: 4 }}>
-          <Grid size={{ xs: 12, md: 6 }}>
-            <Card
-              sx={{
-                p: 3,
-                height: '100%',
-                borderRadius: 4,
-                bgcolor: alpha(theme.palette.error.main, 0.03),
-                border: `1px solid ${alpha(theme.palette.error.main, 0.2)}`
-              }}
+        <Section title="What gets deleted" padding="md">
+          <ul className="ct-rules" style={{ background: 'transparent', padding: 0 }}>
+            {DELETED.map((item) => <li key={item}><span>{item}</span></li>)}
+          </ul>
+          <p className="ct-state-text" style={{ marginTop: 12, fontSize: 13.5 }}>
+            Financial records of gifts may be kept as anonymous accounting totals where the law requires it.
+          </p>
+        </Section>
+
+        <Section title="Your request" description="Use the email address you signed up with.">
+          {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+          <Box component="form" onSubmit={handleSubmit} sx={{ display: 'grid', gap: 2 }}>
+            <TextField label="Registered email address" type="email" required fullWidth autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
+            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
+              <TextField label="Full name (optional)" fullWidth autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
+              <TextField label="Phone (optional)" type="tel" fullWidth autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+233 XX XXX XXXX" />
+            </Box>
+            <TextField label="Why are you leaving? (optional)" multiline minRows={3} fullWidth value={reason} onChange={(e) => setReason(e.target.value)} />
+            <FormControlLabel
+              control={<Checkbox checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} color="error" />}
+              label="I understand this is permanent and cannot be undone."
+            />
+            <Button
+              type="submit"
+              variant="contained"
+              color="error"
+              size="large"
+              disabled={submitting}
+              startIcon={submitting ? <CircularProgress size={16} color="inherit" /> : null}
             >
-              <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
-                <Trash2 size={20} color={theme.palette.error.main} />
-                <Typography variant="subtitle1" fontWeight={800} color="error">
-                  What Will Be Deleted
-                </Typography>
-              </Stack>
-              <Box component="ul" sx={{ pl: 2.5, m: 0, '& li': { mb: 1, color: 'text.secondary', fontSize: '0.9rem' } }}>
-                <li>Firebase Authentication account & login credentials</li>
-                <li>Member profile (Full name, phone, branch, department, address)</li>
-                <li>Confidential prayer petitions and testimony submissions</li>
-                <li>Personal spiritual journal notes</li>
-                <li>Service check-in attendance records & safety pickup tag logs</li>
-              </Box>
-            </Card>
-          </Grid>
-
-          <Grid size={{ xs: 12, md: 6 }}>
-            <Card
-              sx={{
-                p: 3,
-                height: '100%',
-                borderRadius: 4,
-                bgcolor: alpha(theme.palette.info.main, 0.03),
-                border: `1px solid ${alpha(theme.palette.info.main, 0.2)}`
-              }}
-            >
-              <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 2 }}>
-                <ShieldAlert size={20} color={theme.palette.info.main} />
-                <Typography variant="subtitle1" fontWeight={800} color="info.main">
-                  Processing & Retention Policy
-                </Typography>
-              </Stack>
-              <Typography variant="body2" color="text.secondary" paragraph sx={{ fontSize: '0.9rem', lineHeight: 1.6 }}>
-                • <strong>Timeline:</strong> Deletion requests are fulfilled within 7 business days across all Firebase databases.
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.9rem', lineHeight: 1.6 }}>
-                • <strong>Giving History:</strong> Statutory financial audit records of contributions processed through third-party banks/gateways may be retained in anonymized accounting summaries as required by applicable nonprofit financial laws.
-              </Typography>
-            </Card>
-          </Grid>
-        </Grid>
-
-        {/* Deletion Request Form */}
-        <Card
-          component={motion.div}
-          initial={{ y: 20, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          sx={{
-            p: { xs: 3, md: 5 },
-            borderRadius: 5,
-            border: `1px solid ${theme.palette.divider}`,
-            boxShadow: theme.shadows[8]
-          }}
-        >
-          <Typography variant="h5" fontWeight={800} gutterBottom>
-            Submit Deletion Request
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            Please provide the registered details associated with your RICGCW account.
-          </Typography>
-
-          {error && (
-            <Alert severity="error" sx={{ mb: 3, borderRadius: 3 }}>
-              {error}
-            </Alert>
-          )}
-
-          <form onSubmit={handleSubmit}>
-            <Stack spacing={2.5}>
-              <TextField
-                label="Registered Email Address"
-                type="email"
-                required
-                fullWidth
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="your.email@example.com"
-                InputProps={{
-                  startAdornment: (
-                    <Mail size={18} color={theme.palette.text.secondary} style={{ marginRight: 8 }} />
-                  )
-                }}
-                sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }}
-              />
-
-              <Grid container spacing={2}>
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <TextField
-                    label="Full Name (Optional)"
-                    fullWidth
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    InputProps={{
-                      startAdornment: (
-                        <User size={18} color={theme.palette.text.secondary} style={{ marginRight: 8 }} />
-                      )
-                    }}
-                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }}
-                  />
-                </Grid>
-                <Grid size={{ xs: 12, sm: 6 }}>
-                  <TextField
-                    label="Phone Number (Optional)"
-                    type="tel"
-                    fullWidth
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+233 XX XXX XXXX"
-                    InputProps={{
-                      startAdornment: (
-                        <Phone size={18} color={theme.palette.text.secondary} style={{ marginRight: 8 }} />
-                      )
-                    }}
-                    sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }}
-                  />
-                </Grid>
-              </Grid>
-
-              <TextField
-                label="Reason for deletion (Optional)"
-                multiline
-                rows={3}
-                fullWidth
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="Help us understand how we can improve our ministry app services..."
-                sx={{ '& .MuiOutlinedInput-root': { borderRadius: 3 } }}
-              />
-
-              <FormControlLabel
-                control={
-                  <Checkbox
-                    checked={confirmed}
-                    onChange={(e) => setConfirmed(e.target.checked)}
-                    color="error"
-                  />
-                }
-                label={
-                  <Typography variant="body2" fontWeight={600} color="text.secondary">
-                    I confirm that I want to delete my account and understand that this action is permanent and cannot be undone.
-                  </Typography>
-                }
-              />
-
-              <Button
-                type="submit"
-                variant="contained"
-                color="error"
-                size="large"
-                disabled={submitting}
-                sx={{
-                  py: 1.8,
-                  borderRadius: 3.5,
-                  fontWeight: 800,
-                  fontSize: '1rem',
-                  boxShadow: `0 8px 20px -4px ${alpha(theme.palette.error.main, 0.4)}`,
-                  '&:hover': {
-                    boxShadow: `0 12px 28px -6px ${alpha(theme.palette.error.main, 0.5)}`
-                  }
-                }}
-              >
-                {submitting ? <CircularProgress size={24} color="inherit" /> : 'Confirm & Request Deletion'}
-              </Button>
-            </Stack>
-          </form>
-
-          <Divider sx={{ my: 4 }} />
-
-          <Box sx={{ p: 2, borderRadius: 3, bgcolor: alpha(theme.palette.background.paper, 0.6) }}>
-            <Typography variant="caption" color="text.secondary" display="block">
-              <strong>Need assistance?</strong> You can also contact our Data Protection and IT Ministry team directly by emailing{' '}
-              <a href="mailto:privacy@ricgcw.org" style={{ color: theme.palette.primary.main, fontWeight: 700 }}>
-                privacy@ricgcw.org
-              </a>{' '}
-              or calling our administrative office.
-            </Typography>
+              {submitting ? 'Sending request…' : 'Request deletion'}
+            </Button>
           </Box>
-        </Card>
-
-        {/* Back Link */}
-        <Box sx={{ mt: 4, textAlign: 'center' }}>
-          <Button
-            variant="text"
-            startIcon={<ChevronLeft size={18} />}
-            onClick={() => navigate('/')}
-            sx={{ textTransform: 'none', fontWeight: 700, color: 'text.secondary' }}
-          >
-            Back to Home
-          </Button>
-        </Box>
-      </Container>
-    </Box>
+        </Section>
+      </StatePage>
+    </div>
   );
 };
 

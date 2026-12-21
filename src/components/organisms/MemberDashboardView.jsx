@@ -1,24 +1,19 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { 
-  Box, 
-  Grid, 
-  Typography, 
-  Avatar, 
-  useTheme, 
-  Skeleton, 
-  Stack, 
-  Divider, 
-  alpha, 
-  Paper, 
+import {
+  Box,
+  Typography,
+  Avatar,
+  Skeleton,
   CircularProgress,
   ListItem,
   ListItemAvatar,
   ListItemText,
-  List
+  List,
+  Button,
+  TextField,
 } from '@mui/material';
-import { Plus, HeartHandshake, Send, History, Clock } from 'lucide-react';
+import { Plus, HeartHandshake, Send, History, Clock, CalendarDays, Link2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { db } from '../../firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
@@ -27,10 +22,12 @@ import emailjs from '@emailjs/browser';
 import { sendSMS } from '../../utils/communicationApi';
 import DigitalGivingDialog from '../DigitalGivingDialog';
 import { useWorkspace } from '../../context/WorkspaceContext';
-import { CupertinoButton, CupertinoCard, CupertinoInput } from '../Cupertino';
+import PageHeader from '../page/PageHeader';
+import Section from '../page/Section';
+import StatCard from '../page/StatCard';
+import EmptyState from '../page/EmptyState';
 
 export default function MemberDashboardView({ user, transactions, events }) {
-  const theme = useTheme();
   const navigate = useNavigate();
   const { showNotification } = useWorkspace();
   const [prayerRequest, setPrayerRequest] = useState('');
@@ -110,222 +107,119 @@ export default function MemberDashboardView({ user, transactions, events }) {
     }
   };
 
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 50, damping: 15 } }
-  };
+  const firstName = user?.name?.split(' ')[0] || 'friend';
+  const recent = personalTransactions.slice(0, 5);
 
   return (
-    <Box className="member-dashboard" sx={{ pb: 8 }}>
-      {/* 1. MEMBER WELCOME BANNER */}
-      <motion.div variants={itemVariants} initial="hidden" animate="show">
-        <Paper elevation={0} className="member-welcome-banner">
-          <Box sx={{ position: 'relative', zIndex: 2 }}>
-            <Typography variant="overline" className="banner-overline" sx={{ letterSpacing: 2, opacity: 0.8, fontWeight: 800 }}>
-              MEMBER PORTAL
-            </Typography>
-            <Typography variant="h3" sx={{ fontWeight: 900, mb: 1, letterSpacing: '-0.02em' }}>
-              Welcome Back, {user?.name?.split(' ')[0] || 'Member'}
-            </Typography>
-            <Typography variant="body1" sx={{ opacity: 0.9, maxWidth: 500, fontWeight: 500, lineHeight: 1.6 }}>
-              We are glad to have you in the sanctuary today. Your presence and support strengthen the body of Christ.
-            </Typography>
-          </Box>
-          <Box className="banner-glow-decor" />
-        </Paper>
-      </motion.div>
+    <Box className="member-dashboard">
+      <PageHeader
+        title={`Welcome back, ${firstName}`}
+        description="Your giving, prayer requests and what is coming up at church."
+        actions={<Button variant="contained" startIcon={<Plus size={16} />} onClick={() => setGivingOpen(true)}>Give online</Button>}
+      />
 
-      <Grid container spacing={4}>
-        {/* LEFT: GIVING HISTORY & PRAYER REQUEST */}
-        <Grid size={{ xs: 12, lg: 8 }}>
-          <Stack spacing={4}>
-            
-            {/* GIVING OVERVIEW */}
-            <motion.div variants={itemVariants} initial="hidden" animate="show">
-              <CupertinoCard sx={{ p: 4 }}>
-                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 4 }}>
-                  <Box>
-                    <Typography variant="h6" fontWeight={900}>My Giving History</Typography>
-                    <Typography variant="caption" color="text.secondary" fontWeight={700}>TRANSPARENT FINANCIAL RECORDS</Typography>
-                  </Box>
-                  <CupertinoButton 
-                    onClick={() => setGivingOpen(true)}
-                    sx={{ py: 1, px: 3, borderRadius: 2 }}
-                  >
-                    <Plus size={18} /> Give Online
-                  </CupertinoButton>
-                </Stack>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(12, 1fr)' } }}>
+        <Box sx={{ gridColumn: { xs: 'span 1', lg: 'span 4' } }}>
+          <StatCard label="Total given" value={`GH₵ ${totalPersonalGiving.toLocaleString()}`} icon={HeartHandshake} tone="brand" loading={fetchingProfile} />
+        </Box>
+        <Box sx={{ gridColumn: { xs: 'span 1', lg: 'span 4' } }}>
+          <StatCard label="Gifts recorded" value={personalTransactions.length.toLocaleString()} icon={History} tone="success" loading={fetchingProfile} />
+        </Box>
+        <Box sx={{ gridColumn: { xs: 'span 2', lg: 'span 4' } }}>
+          <StatCard label="Upcoming events" value={events.length.toLocaleString()} icon={CalendarDays} footnote="on the church calendar" onClick={() => navigate('/events')} />
+        </Box>
 
-                <Grid container spacing={3} sx={{ mb: 4 }}>
-                  <Grid size={{ xs: 12, md: 6 }}>
-                    <Box className="member-status-card primary">
-                      <Typography variant="caption" fontWeight={800} color="primary" sx={{ display: 'block', mb: 1 }}>TOTAL CONTRIBUTED</Typography>
-                      <Typography variant="h4" fontWeight={900}>GHC {totalPersonalGiving.toLocaleString()}</Typography>
-                    </Box>
-                  </Grid>
-                  <Grid size={{ xs: 12, md: 6 }}>
-                    <Box className="member-status-card success">
-                      <Typography variant="caption" fontWeight={800} color="success.main" sx={{ display: 'block', mb: 1 }}>RECENT CONTRIBUTIONS</Typography>
-                      <Typography variant="h4" fontWeight={900}>{personalTransactions.length}</Typography>
-                    </Box>
-                  </Grid>
-                </Grid>
-
-                <Typography variant="subtitle2" fontWeight={800} sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <History size={16} /> RECENT TRANSACTIONS
-                </Typography>
-                
-                {fetchingProfile ? (
-                  <Skeleton variant="rectangular" height={200} sx={{ borderRadius: 2 }} />
-                ) : !memberProfile ? (
-                  <Paper variant="outlined" sx={{ p: 4, textAlign: 'center', bgcolor: alpha(theme.palette.warning.main, 0.02), borderStyle: 'dashed' }}>
-                    <Typography variant="body2" fontWeight={700} color="warning.main">
-                      Account Linking Required
+        <Box sx={{ gridColumn: { xs: 'span 2', lg: 'span 7' } }}>
+          <Section title="Recent giving" description="Your last five recorded gifts." padding="none" sx={{ height: '100%' }}>
+            {fetchingProfile ? (
+              <Box sx={{ p: 2.5, display: 'grid', gap: 1.5 }}>
+                {[0, 1, 2].map((i) => <Skeleton key={i} variant="rounded" height={40} />)}
+              </Box>
+            ) : !memberProfile ? (
+              <EmptyState
+                compact
+                icon={Link2}
+                title="Account linking required"
+                description={`Ask the church office to link ${user?.email || 'your login'} to your giving records.`}
+              />
+            ) : recent.length === 0 ? (
+              <EmptyState compact icon={HeartHandshake} title="No gifts yet" description="Gifts you make will be listed here." />
+            ) : (
+              <List disablePadding>
+                {recent.map((tx, idx) => (
+                  <ListItem key={tx.id || idx} divider={idx < recent.length - 1} sx={{ px: 2.5, py: 1.25 }}>
+                    <ListItemAvatar sx={{ minWidth: 48 }}>
+                      <Avatar sx={{ width: 34, height: 34, borderRadius: '10px', bgcolor: 'var(--color-primary-soft)', color: 'var(--color-primary)' }}>
+                        <HeartHandshake size={16} />
+                      </Avatar>
+                    </ListItemAvatar>
+                    <ListItemText
+                      primary={tx.description || 'Contribution'}
+                      secondary={format(safeParseDate(tx.date), 'd MMM yyyy')}
+                      primaryTypographyProps={{ fontWeight: 500 }}
+                    />
+                    <Typography className="mono" sx={{ fontWeight: 600 }}>
+                      GH₵ {Number(tx.amount).toLocaleString()}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-                      Please contact the church administration to link your digital profile ({user?.email}) to your giving records.
-                    </Typography>
-                  </Paper>
-                ) : personalTransactions.length === 0 ? (
-                  <Box sx={{ py: 4, textAlign: 'center', opacity: 0.5 }}>
-                    <Typography variant="body2" fontWeight={600}>No giving records found yet.</Typography>
-                  </Box>
-                ) : (
-                  <List disablePadding>
-                    {personalTransactions.slice(0, 5).map((tx, idx) => (
-                      <React.Fragment key={tx.id || idx}>
-                        <ListItem sx={{ py: 2, px: 0 }}>
-                          <ListItemAvatar>
-                            <Avatar sx={{ bgcolor: alpha(theme.palette.primary.main, 0.05), color: theme.palette.primary.main, borderRadius: 2 }}>
-                              <HeartHandshake size={20} />
-                            </Avatar>
-                          </ListItemAvatar>
-                          <ListItemText 
-                            primary={<Typography variant="body2" fontWeight={800}>{tx.description || 'Contribution'}</Typography>}
-                            secondary={format(safeParseDate(tx.date), 'MMMM dd, yyyy')}
-                          />
-                          <Typography variant="body1" fontWeight={900} color="primary">
-                            GHC {Number(tx.amount).toLocaleString()}
-                          </Typography>
-                        </ListItem>
-                        {idx < personalTransactions.length - 1 && <Divider component="li" sx={{ borderColor: 'var(--border-color-darker)' }} />}
-                      </React.Fragment>
-                    ))}
-                  </List>
-                )}
-              </CupertinoCard>
-            </motion.div>
+                  </ListItem>
+                ))}
+              </List>
+            )}
+          </Section>
+        </Box>
 
-            {/* PRAYER REQUEST FORM */}
-            <motion.div variants={itemVariants} initial="hidden" animate="show">
-              <CupertinoCard sx={{ p: 4 }}>
-                <Stack direction="row" spacing={2} alignItems="center" sx={{ mb: 3 }}>
-                  <Avatar sx={{ bgcolor: alpha(theme.palette.primary.main, 0.1), color: theme.palette.primary.main }}>
-                    <Send size={20} />
-                  </Avatar>
-                  <Box>
-                    <Typography variant="h6" fontWeight={900}>Prayer Request</Typography>
-                    <Typography variant="caption" color="text.secondary" fontWeight={700}>DIRECT TO THE PASTORAL TEAM</Typography>
-                  </Box>
-                </Stack>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 3, lineHeight: 1.6 }}>
-                  Your requests are held in strict confidence. Submit your burdens and let the intercessory team stand with you in faith.
-                </Typography>
-                
-                <CupertinoInput 
-                  placeholder="Describe your prayer point or burden..." 
-                  value={prayerRequest}
-                  onChange={(e) => setPrayerRequest(e.target.value)}
-                  multiline={true}
-                  rows={4}
-                  sx={{ mb: 3 }}
-                />
-
-                <CupertinoButton 
-                  onClick={handlePrayerRequest}
-                  disabled={sending || !prayerRequest.trim()}
-                  sx={{ width: '100%', py: 1.5 }}
-                >
-                  {sending ? (
-                    <CircularProgress size={20} color="inherit" />
-                  ) : (
-                    <>
-                      <Send size={18} /> Submit Prayer Request
-                    </>
-                  )}
-                </CupertinoButton>
-              </CupertinoCard>
-            </motion.div>
-          </Stack>
-        </Grid>
-
-        {/* RIGHT: UPCOMING EVENTS */}
-        <Grid size={{ xs: 12, lg: 4 }}>
-          <Stack spacing={4}>
-            <motion.div variants={itemVariants} initial="hidden" animate="show">
-              <CupertinoCard sx={{ p: 0, overflow: 'hidden' }}>
-                <Box sx={{ p: 3, borderBottom: `1px solid var(--border-color-darker)`, bgcolor: 'rgba(var(--system-blue-rgb), 0.02)' }}>
-                  <Typography variant="h6" fontWeight={800}>Upcoming Events</Typography>
-                </Box>
-                <Box sx={{ p: 0 }}>
-                  {events.length === 0 ? (
-                    <Box sx={{ p: 4, textAlign: 'center', opacity: 0.5 }}>
-                      <Typography variant="body2" fontWeight={600}>No scheduled events</Typography>
+        <Box sx={{ gridColumn: { xs: 'span 2', lg: 'span 5' } }}>
+          <Section title="Upcoming events" padding="none" sx={{ height: '100%' }} actions={<Button size="small" onClick={() => navigate('/events')}>Calendar</Button>}>
+            {events.length === 0 ? (
+              <EmptyState compact icon={CalendarDays} title="Nothing scheduled" description="New gatherings will appear here." />
+            ) : (
+              <List disablePadding>
+                {events.slice(0, 5).map((event, idx) => (
+                  <ListItem key={event.id || idx} divider={idx < Math.min(events.length, 5) - 1} sx={{ px: 2.5, py: 1.25, gap: 1.75 }}>
+                    <Box sx={{ width: 44, height: 46, flexShrink: 0, borderRadius: '10px', bgcolor: 'var(--color-primary-soft)', color: 'var(--color-primary-soft-text)', display: 'grid', placeContent: 'center', textAlign: 'center' }}>
+                      <Typography sx={{ fontSize: 11, fontWeight: 600, lineHeight: 1 }}>{format(safeParseDate(event.date), 'MMM')}</Typography>
+                      <Typography className="mono" sx={{ fontSize: 18, fontWeight: 600, lineHeight: 1.15 }}>{format(safeParseDate(event.date), 'dd')}</Typography>
                     </Box>
-                  ) : (
-                    events.slice(0, 5).map((event, idx) => (
-                      <Box 
-                        key={idx}
-                        sx={{ 
-                          p: 2.5, 
-                          borderBottom: `1px solid var(--border-color-darker)`,
-                          display: 'flex', 
-                          gap: 2,
-                          alignItems: 'center',
-                          '&:last-child': { borderBottom: 'none' }
-                        }}
-                      >
-                        <Box sx={{ 
-                          width: 50, height: 50, borderRadius: 2, 
-                          bgcolor: alpha(theme.palette.primary.main, 0.1), color: theme.palette.primary.main,
-                          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center'
-                        }}>
-                          <Typography sx={{ fontSize: '0.65rem', fontWeight: 800, textTransform: 'uppercase' }}>
-                            {format(safeParseDate(event.date), 'MMM')}
-                          </Typography>
-                          <Typography sx={{ fontSize: '1.1rem', fontWeight: 900, lineHeight: 1 }}>
-                            {format(safeParseDate(event.date), 'dd')}
-                          </Typography>
-                        </Box>
-                        <Box>
-                          <Typography variant="subtitle2" fontWeight={800} noWrap>{event.name}</Typography>
-                          <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 0.5 }}>
-                            <Clock size={12} /> {event.time}
-                          </Typography>
-                        </Box>
-                      </Box>
-                    ))
-                  )}
-                </Box>
-                <Box sx={{ p: 2, textAlign: 'center', borderTop: `1px solid var(--border-color-darker)` }}>
-                  <CupertinoButton 
-                    onClick={() => navigate('/events')}
-                    variant="plain"
-                    sx={{ width: '100%', py: 1 }}
-                  >
-                    Explore Calendar
-                  </CupertinoButton>
-                </Box>
-              </CupertinoCard>
-            </motion.div>
-          </Stack>
-        </Grid>
-      </Grid>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="body1" fontWeight={600} noWrap>{event.name}</Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                        <Clock size={12} /> {event.time || 'TBD'}
+                      </Typography>
+                    </Box>
+                  </ListItem>
+                ))}
+              </List>
+            )}
+          </Section>
+        </Box>
 
-      <DigitalGivingDialog 
-        open={givingOpen} 
-        onClose={() => setGivingOpen(false)} 
-        user={user} 
+        <Box sx={{ gridColumn: { xs: 'span 2', lg: 'span 12' } }}>
+          <Section title="Prayer request" description="Sent privately to the pastoral team.">
+            <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', md: '1fr auto' }, alignItems: 'end' }}>
+              <TextField
+                label="How can we pray for you?"
+                value={prayerRequest}
+                onChange={(e) => setPrayerRequest(e.target.value)}
+                multiline
+                minRows={3}
+              />
+              <Button
+                variant="contained"
+                onClick={handlePrayerRequest}
+                disabled={sending || !prayerRequest.trim()}
+                startIcon={sending ? <CircularProgress size={16} color="inherit" /> : <Send size={16} />}
+              >
+                {sending ? 'Sending' : 'Send request'}
+              </Button>
+            </Box>
+          </Section>
+        </Box>
+      </Box>
+
+      <DigitalGivingDialog
+        open={givingOpen}
+        onClose={() => setGivingOpen(false)}
+        user={user}
         memberProfile={memberProfile}
       />
     </Box>

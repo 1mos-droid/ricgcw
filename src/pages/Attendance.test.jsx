@@ -111,9 +111,11 @@ describe('Attendance Page Integration Checks', () => {
       expect(screen.getByText('Kwame Mensah')).toBeInTheDocument();
     });
 
-    // Check header and list items
-    expect(screen.getByText('Attendance Tracker')).toBeInTheDocument();
-    expect(screen.getByText('Service History')).toBeInTheDocument();
+    // Check header, live counter and the history tab
+    expect(screen.getByRole('heading', { level: 1, name: 'Attendance' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Live count')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'History' }));
+    expect(screen.getByText('Service history')).toBeInTheDocument();
 
     // Verifies service history logs display the record correctly
     expect(screen.getByText('Jun 20, 2026')).toBeInTheDocument();
@@ -121,6 +123,10 @@ describe('Attendance Page Integration Checks', () => {
 
   it('safely handles selection of attendance records containing null/corrupted attendee values without crashing', async () => {
     renderPage();
+    await waitFor(() => {
+      expect(screen.getByText('Kwame Mensah')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('tab', { name: 'History' }));
     await waitFor(() => {
       expect(screen.getByText('Jun 20, 2026')).toBeInTheDocument();
     });
@@ -133,7 +139,7 @@ describe('Attendance Page Integration Checks', () => {
 
     // Verify report Dialog has opened with stats
     await waitFor(() => {
-      expect(screen.getByText('Service Report')).toBeInTheDocument();
+      expect(screen.getByText('Service report')).toBeInTheDocument();
     });
 
     // Check if the present count is correct (should render present count excluding nulls if count filtering is added, or length of attendees)
@@ -153,11 +159,12 @@ describe('Attendance Page Integration Checks', () => {
     });
 
     // Toggle Kwame Mensah checklist item
-    const kwameBtn = screen.getAllByText('Kwame Mensah')[0].closest('[role="button"]') || screen.getAllByText('Kwame Mensah')[0].closest('.MuiButtonBase-root');
+    const kwameBtn = screen.getByRole('checkbox', { name: /Kwame Mensah/ });
     fireEvent.click(kwameBtn);
+    expect(kwameBtn).toHaveAttribute('aria-checked', 'true');
 
-    // Click submit button (should be Submit Record (1) or Submit (1))
-    const submitBtn = screen.getByRole('button', { name: /Submit/i });
+    // Click the save button (shows the number marked present)
+    const submitBtn = screen.getByRole('button', { name: /Save attendance \(1\)/i });
     fireEvent.click(submitBtn);
 
     // Wait for the firebase call

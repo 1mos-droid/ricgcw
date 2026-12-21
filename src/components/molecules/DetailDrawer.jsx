@@ -1,76 +1,42 @@
 import React from 'react';
-import {
-  Drawer,
-  Box,
-  Typography,
-  IconButton,
-  Divider,
-  Stack,
-  useTheme,
-} from '@mui/material';
+import { Drawer, IconButton, useMediaQuery, useTheme } from '@mui/material';
 import { X } from 'lucide-react';
-import ActionButton from '../atoms/ActionButton';
 
-const DetailDrawer = ({ 
-  open, 
-  onClose, 
-  title, 
-  subtitle, 
-  children, 
-  actions,
-  width = 400 
-}) => {
+/**
+ * Side panel for record details (right drawer on sm+, bottom sheet on phones).
+ */
+const DetailDrawer = ({ open, onClose, title, subtitle, children, actions, width = 420 }) => {
   const theme = useTheme();
+  const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
 
   return (
     <Drawer
-      anchor="right"
+      anchor={isPhone ? 'bottom' : 'right'}
       open={open}
       onClose={onClose}
-      sx={{
-        '& .MuiDrawer-paper': {
-          width: { xs: '100%', sm: width },
-          backgroundColor: theme.palette.background.paper,
-          backgroundImage: 'none',
-          boxShadow: '-20px 0 60px rgba(0,0,0,0.1)',
-          borderLeft: `1px solid ${theme.palette.divider}`,
-        },
+      PaperProps={{
+        sx: isPhone
+          ? { maxHeight: '92dvh' }
+          : { width, m: 1, height: 'calc(100% - 16px)', borderRadius: '14px', border: '1px solid var(--border-color)' },
       }}
     >
-      <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-        {/* Header */}
-        <Box sx={{ p: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-          <Box>
-            <Typography variant="h5" sx={{ fontWeight: 900, mb: 0.5 }}>
-              {title}
-            </Typography>
-            {subtitle && (
-              <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 600 }}>
-                {subtitle}
-              </Typography>
-            )}
-          </Box>
-          <IconButton aria-label="Close details" onClick={onClose} sx={{ color: 'text.secondary' }}>
-            <X size={20} />
+      <div style={{ height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+        <div style={{ padding: '18px 16px 14px 20px', display: 'flex', gap: 12, alignItems: 'flex-start', borderBottom: '1px solid var(--border-color)' }}>
+          <div style={{ flex: 1, minWidth: 0, display: 'grid', gap: 2 }}>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600, letterSpacing: '-0.01em' }}>{title}</h2>
+            {subtitle && <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{subtitle}</span>}
+          </div>
+          <IconButton size="small" aria-label="Close details" onClick={onClose}>
+            <X size={18} strokeWidth={1.75} />
           </IconButton>
-        </Box>
-
-        <Divider />
-
-        {/* Content */}
-        <Box sx={{ flexGrow: 1, overflowY: 'auto', p: 3 }}>
-          {children}
-        </Box>
-
-        {/* Actions Footer */}
+        </div>
+        <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: 20 }}>{children}</div>
         {actions && (
-          <Box sx={{ p: 3, borderTop: `1px solid ${theme.palette.divider}`, backgroundColor: theme.palette.mode === 'light' ? 'rgba(0,0,0,0.01)' : 'rgba(255,255,255,0.01)' }}>
-            <Stack direction="row" spacing={2} justifyContent="flex-end">
-              {actions}
-            </Stack>
-          </Box>
+          <div style={{ padding: '12px 20px calc(12px + env(safe-area-inset-bottom))', borderTop: '1px solid var(--border-color)', display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
+            {actions}
+          </div>
         )}
-      </Box>
+      </div>
     </Drawer>
   );
 };
