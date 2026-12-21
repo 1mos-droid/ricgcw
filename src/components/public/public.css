@@ -2,10 +2,7 @@
 
 .pub {
   min-height: 100dvh; display: flex; flex-direction: column;
-  background:
-    radial-gradient(1200px 420px at 50% -120px, rgba(var(--system-blue-rgb), 0.14), transparent 70%),
-    radial-gradient(600px 300px at 100% 0, rgba(242, 179, 61, 0.12), transparent 70%),
-    var(--bg-shell);
+  background: var(--bg-shell);
   color: var(--text-primary);
 }
 .pub-header { position: sticky; top: 0; z-index: 10; padding-top: env(safe-area-inset-top);
