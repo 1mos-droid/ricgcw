@@ -1,10 +1,9 @@
-import React, { useId, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { Skeleton } from '@mui/material';
 import { ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
 import './page.css';
 
 const Sparkline = ({ points }) => {
-  const gradientId = useId();
   const path = useMemo(() => {
     const values = points.map(Number).filter(Number.isFinite);
     if (values.length < 2) return null;
@@ -13,18 +12,11 @@ const Sparkline = ({ points }) => {
     const range = max - min || 1;
     const coords = values.map((v, i) => [(i / (values.length - 1)) * 100, 34 - ((v - min) / range) * 30]);
     const line = coords.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
-    return { line, area: `${line} L100,36 L0,36 Z` };
+    return { line };
   }, [points]);
   if (!path) return null;
   return (
     <svg className="pg-stat-spark" viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="currentColor" stopOpacity="0.22" />
-          <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={path.area} fill={`url(#${gradientId})`} />
       <path d={path.line} fill="none" stroke="currentColor" strokeWidth="1.75" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
     </svg>
   );

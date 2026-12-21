@@ -1,9 +1,6 @@
 .gateway {
   position: fixed; inset: 0; z-index: 1300; overflow-y: auto; display: grid; place-items: center; padding: 16px;
-  background:
-    radial-gradient(70% 60% at 0% 100%, color-mix(in srgb, var(--color-primary) 18%, transparent) 0%, transparent 70%),
-    radial-gradient(50% 40% at 100% 0%, color-mix(in srgb, var(--gold) 16%, transparent) 0%, transparent 70%),
-    var(--bg-shell);
+  background: var(--bg-shell);
   animation: route-enter var(--duration-base) var(--ease-out) both;
 }
 .gateway-card { width: 100%; max-width: 460px; display: grid; gap: 20px; padding: 28px; background: var(--bg-canvas); border: 1px solid var(--border-color); border-radius: 20px; box-shadow: var(--shadow-overlay); }
