@@ -8,6 +8,7 @@
 
 import { format } from 'date-fns';
 import { safeParseDate } from '../../utils/dateUtils';
+import { getCurrentYear, getRecordYear } from '../../utils/yearUtils';
 import { getVisitorCounts, getVisitorTotals, parseAttendanceRecordId } from '../../services/attendanceService';
 
 export const REPORT_TYPES = [
@@ -20,13 +21,14 @@ export const REPORT_TYPES = [
 export const BRANCHES = ['Mallam', 'Langma', 'Kokrobitey', 'Diaspora'];
 
 export const RANGE_PRESETS = [
-  { id: 'all', label: 'All time' },
+  { id: 'this_year', label: 'This year' },
+  { id: 'year', label: 'Pick a year' },
   { id: 'this_month', label: 'This month' },
   { id: 'last_month', label: 'Last month' },
   { id: 'last_90', label: 'Last 90 days' },
-  { id: 'this_year', label: 'This year' },
   { id: 'month', label: 'Pick a month' },
   { id: 'custom', label: 'Custom dates' },
+  { id: 'all', label: 'All time' },
 ];
 
 export const MONTHS = Array.from({ length: 12 }, (_, i) => ({ value: i, label: format(new Date(2024, i, 1), 'MMMM') }));
@@ -64,7 +66,7 @@ export const filterByBranch = (items, branch) => {
  * Resolves the range controls into concrete bounds.
  * @param {{ preset: string, month?: number, year?: number, from?: string, to?: string }} range
  * @param {Date} [now]
- * @returns {{ start: Date|null, end: Date|null, label: string, fileLabel: string }}
+ * @returns {{ start: Date|null, end: Date|null, year?: number, label: string, fileLabel: string }}
  */
 export const resolveRange = (range, now = new Date()) => {
   const y = now.getFullYear();
@@ -90,7 +92,10 @@ export const resolveRange = (range, now = new Date()) => {
       return { start, end: endOfDay(now), label: `${fmt(start)} – ${fmt(now)}`, fileLabel: `last_90_days_${format(now, 'yyyy-MM-dd')}` };
     }
     case 'this_year':
-      return { start: new Date(y, 0, 1), end: endOfDay(new Date(y, 11, 31)), label: String(y), fileLabel: String(y) };
+    case 'year': {
+      const year = range.preset === 'year' ? Number(range.year ?? y) : getCurrentYear(now);
+      return { start: new Date(year, 0, 1), end: endOfDay(new Date(year, 11, 31)), year, label: String(year), fileLabel: String(year) };
+    }
     case 'custom': {
       const start = range.from ? new Date(`${range.from}T00:00:00`) : null;
       const end = range.to ? endOfDay(new Date(`${range.to}T00:00:00`)) : null;
@@ -103,12 +108,14 @@ export const resolveRange = (range, now = new Date()) => {
 };
 
 /**
- * Keeps items whose `date` (or `createdAt`) falls inside the bounds.
+ * Keeps items whose `date` (or `createdAt`) falls inside the bounds. Whole
+ * years use the shared year rule so reports agree with every other page.
  * @param {object[]} items
- * @param {{ start: Date|null, end: Date|null }} bounds
+ * @param {{ start: Date|null, end: Date|null, year?: number }} bounds
  * @returns {object[]}
  */
-export const filterByRange = (items, { start, end }) => {
+export const filterByRange = (items, { start, end, year }) => {
+  if (year) return (items || []).filter((item) => getRecordYear(item.date || item.createdAt) === year);
   if (!start && !end) return items || [];
   return (items || []).filter((item) => {
     const d = safeParseDate(item.date || item.createdAt || 0);

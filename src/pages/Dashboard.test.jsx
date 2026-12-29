@@ -182,6 +182,6 @@ describe('Dashboard Component TDD Checks', () => {
 
     // Campus card switches between members and giving
     fireEvent.click(screen.getByRole('button', { name: 'Giving' }));
-    expect(screen.getByText('Giving by branch')).toBeInTheDocument();
+    expect(screen.getByText(/^Giving by branch in \d{4}$/)).toBeInTheDocument();
   }, 15000);
 });

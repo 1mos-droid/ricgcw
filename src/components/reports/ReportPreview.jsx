@@ -66,7 +66,7 @@ export default function ReportPreview({ report, loading, generating, onExport, b
     stats.push({ label: 'Expenses', value: money(summary.expenses), tone: 'warning' });
     stats.push({ label: 'Net', value: money(summary.net), tone: summary.net < 0 ? 'danger' : 'brand' });
   }
-  if (has('members')) stats.push({ label: 'Members', value: summary.members.toLocaleString(), tone: 'brand' });
+  if (has('members')) stats.push({ label: report.bounds.start || report.bounds.end ? 'New members' : 'Members', value: summary.members.toLocaleString(), tone: 'brand' });
   if (has('attendance')) {
     stats.push({ label: 'Services', value: summary.services.toLocaleString(), footnote: `${summary.averageAttendance} avg check-ins` });
     stats.push({

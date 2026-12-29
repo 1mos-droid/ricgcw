@@ -6,6 +6,8 @@ import { db } from '../../../firebase';
 import { useWorkspace } from '../../../context/WorkspaceContext';
 import EmptyState from '../../page/EmptyState';
 import StatusChip from '../../page/StatusChip';
+import YearSelect from '../../page/YearSelect';
+import { getCurrentYear, getRecordYear, listYears } from '../../../utils/yearUtils';
 import { formatProfileDate } from './profileFormat';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -14,6 +16,13 @@ const monthsThisYear = () => MONTHS.map((month) => `${month} ${new Date().getFul
 const today = () => new Date().toISOString().split('T')[0];
 const blankEntry = () => ({ type: 'tithe', amount: '', description: '', date: today(), month: currentMonth(), tithePaid: true });
 
+// A tithe counts for the year of the month it pays, even when logged later:
+// December's tithe entered in January still belongs to the old year.
+const entryYear = (item) => {
+  const paidYear = item.type === 'tithe' ? /\b(\d{4})$/.exec(item.month || '') : null;
+  return paidYear ? Number(paidYear[1]) : getRecordYear(item.date);
+};
+
 /** Tithe months and welfare/other gifts recorded against this member. */
 export default function ProfileGiving({ member }) {
   const { showNotification } = useWorkspace();
@@ -21,6 +30,7 @@ export default function ProfileGiving({ member }) {
   const [loading, setLoading] = useState(true);
   const [entry, setEntry] = useState(blankEntry);
   const months = useMemo(monthsThisYear, []);
+  const [year, setYear] = useState(() => getCurrentYear());
 
   const fetchContributions = useCallback(async () => {
     setLoading(true);
@@ -38,8 +48,13 @@ export default function ProfileGiving({ member }) {
 
   useEffect(() => { fetchContributions(); }, [fetchContributions]);
 
-  const tithes = contributions.filter((c) => c.type === 'tithe');
-  const totalWelfare = contributions.filter((c) => c.type === 'welfare').reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
+  const years = useMemo(
+    () => listYears(contributions.map(entryYear).filter(Boolean).map(String)),
+    [contributions],
+  );
+  const shown = year === 'all' ? contributions : contributions.filter((c) => entryYear(c) === year);
+  const tithes = shown.filter((c) => c.type === 'tithe');
+  const totalWelfare = shown.filter((c) => c.type === 'welfare').reduce((sum, c) => sum + (Number(c.amount) || 0), 0);
   const isMonthAlreadyPaid = contributions.some((c) => c.type === 'tithe' && c.month === entry.month);
   const isTithe = entry.type === 'tithe';
 
@@ -77,10 +92,13 @@ export default function ProfileGiving({ member }) {
 
   return (
     <div className="mp-stack">
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <YearSelect years={years} value={year} onChange={setYear} allowAll />
+      </div>
       <div className="mp-kpis">
         <div className="mp-kpi"><span>Tithe months</span><strong>{loading ? '…' : tithes.length}</strong></div>
         <div className="mp-kpi"><span>Welfare</span><strong>GHC{totalWelfare.toLocaleString()}</strong></div>
-        <div className="mp-kpi"><span>Entries</span><strong>{loading ? '…' : contributions.length}</strong></div>
+        <div className="mp-kpi"><span>Entries</span><strong>{loading ? '…' : shown.length}</strong></div>
       </div>
 
       <section className="mp-log" aria-label="Log a contribution">
@@ -128,11 +146,11 @@ export default function ProfileGiving({ member }) {
         <h3 className="mp-group-title">Recent entries</h3>
         {loading ? (
           <Skeleton variant="rounded" height={96} />
-        ) : contributions.length === 0 ? (
-          <EmptyState compact icon={HandCoins} title="No contributions recorded" description="Entries you log here are private to this member's record." />
+        ) : shown.length === 0 ? (
+          <EmptyState compact icon={HandCoins} title={year === 'all' ? 'No contributions recorded' : `No contributions in ${year}`} description="Entries you log here are private to this member's record." />
         ) : (
           <ul className="mp-list" style={{ maxHeight: 320, overflowY: 'auto' }}>
-            {contributions.map((c, index) => (
+            {shown.map((c, index) => (
               <li key={c.id || index}>
                 <span className="mp-list-main">
                   <strong>{c.type === 'tithe' ? `Paid for ${c.month || 'month'}` : `GHC${Number(c.amount).toLocaleString()}`}</strong>

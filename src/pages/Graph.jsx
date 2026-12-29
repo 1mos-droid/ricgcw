@@ -9,17 +9,17 @@ import PageHeader from '../components/page/PageHeader';
 import Section from '../components/page/Section';
 import StatCard from '../components/page/StatCard';
 import EmptyState from '../components/page/EmptyState';
+import YearSelect from '../components/page/YearSelect';
 import { buildServiceAnalytics } from '../components/dashboard/analyticsData';
-import { formatMoney } from '../components/dashboard/dashboardMetrics';
+import { formatMoney, formatMoneyCompact } from '../components/dashboard/dashboardMetrics';
+import { getCurrentYear, getRecordYear, listYears } from '../utils/yearUtils';
 import '../components/dashboard/dashboard.css';
 
 const TrendChart = lazy(() => import('../components/dashboard/charts/TrendChart'));
 
-const RANGES = [
-  { key: 8, label: '8 services' },
-  { key: 16, label: '16' },
-  { key: 52, label: 'Year' },
-  { key: 1000, label: 'All' },
+const RECENT = [
+  { key: 8, label: 'Last 8 services' },
+  { key: 16, label: 'Last 16' },
 ];
 
 const toRows = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -32,8 +32,8 @@ const ChartSection = ({ title, description, loading, empty, height = 280, childr
       <EmptyState
         compact
         icon={Activity}
-        title="No services recorded yet"
-        description="Check people in on the Attendance page to populate these charts."
+        title="No services in this period yet"
+        description="Check people in on the Attendance page, or pick an earlier year above."
         action={<Link className="db-link" to="/attendance">Open attendance <ArrowRight size={14} strokeWidth={1.75} /></Link>}
       />
     ) : (
@@ -44,13 +44,15 @@ const ChartSection = ({ title, description, loading, empty, height = 280, childr
 
 /**
  * Analytics view: attendance rate, check-ins with anonymous visitors, and
- * giving on service days, with one range control for every chart.
+ * giving on service days, with one range control for every chart: a calendar
+ * year (the default), or the most recent services.
  */
 const Graph = () => {
   const { filterData } = useWorkspace();
   const [raw, setRaw] = useState({ attendance: [], transactions: [], members: [] });
   const [loading, setLoading] = useState(true);
-  const [range, setRange] = useState(16);
+  const [year, setYear] = useState(() => getCurrentYear());
+  const [recent, setRecent] = useState(null);
 
   useEffect(() => {
     document.title = 'Analytics | RICGCW';
@@ -76,13 +78,17 @@ const Graph = () => {
     return () => { active = false; };
   }, []);
 
-  const { points, totals } = useMemo(() => buildServiceAnalytics({
+  const { points } = useMemo(() => buildServiceAnalytics({
     attendance: filterData(raw.attendance || []) || [],
     transactions: filterData(raw.transactions || []) || [],
     members: filterData(raw.members || []) || [],
   }), [raw, filterData]);
 
-  const visible = useMemo(() => points.slice(-range), [points, range]);
+  const years = useMemo(() => listYears(points.map((p) => p.day)), [points]);
+  const visible = useMemo(() => {
+    if (recent) return points.slice(-recent);
+    return year === 'all' ? points : points.filter((p) => getRecordYear(p.day) === year);
+  }, [points, recent, year]);
   const rangeTotals = useMemo(() => {
     const sum = (key) => visible.reduce((acc, p) => acc + p[key], 0);
     return {
@@ -91,6 +97,7 @@ const Graph = () => {
       rate: visible.length ? Math.round(sum('rate') / visible.length) : 0,
       visitors: sum('visitors'),
       giving: sum('giving'),
+      bestDay: visible.reduce((best, p) => (!best || p.members > best.members ? p : best), null),
     };
   }, [visible]);
   const empty = !loading && visible.length === 0;
@@ -101,11 +108,14 @@ const Graph = () => {
         title="Analytics"
         description="Attendance, visitors and giving across your services."
         actions={(
-          <div className="db-seg" role="group" aria-label="Range">
-            {RANGES.map((r) => (
-              <button key={r.key} type="button" aria-pressed={range === r.key} onClick={() => setRange(r.key)}>{r.label}</button>
-            ))}
-          </div>
+          <>
+            <div className="db-seg" role="group" aria-label="Recent services">
+              {RECENT.map((r) => (
+                <button key={r.key} type="button" aria-pressed={recent === r.key} onClick={() => setRecent(recent === r.key ? null : r.key)}>{r.label}</button>
+              ))}
+            </div>
+            <YearSelect years={years} value={year} onChange={(next) => { setYear(next); setRecent(null); }} allowAll sx={{ opacity: recent ? 0.6 : 1 }} />
+          </>
         )}
       />
 
@@ -114,7 +124,7 @@ const Graph = () => {
           <StatCard label="Avg check-ins" value={rangeTotals.checkIns.toLocaleString()} icon={Users} tone="brand" spark={visible.map((p) => p.members)} footnote={`${rangeTotals.services} services`} loading={loading} />
           <StatCard label="Avg attendance rate" value={`${rangeTotals.rate}%`} icon={Percent} spark={visible.map((p) => p.rate)} footnote="of the member registry" loading={loading} />
           <StatCard label="Visitors" value={rangeTotals.visitors.toLocaleString()} icon={UserPlus} tone="warning" spark={visible.map((p) => p.visitors)} footnote="Anonymous counts" loading={loading} />
-          <StatCard label="Giving on service days" value={formatMoney(rangeTotals.giving)} icon={Wallet} tone="success" spark={visible.map((p) => p.giving)} loading={loading} />
+          <StatCard label="Giving on service days" value={<span title={formatMoney(rangeTotals.giving)}>{formatMoneyCompact(rangeTotals.giving)}</span>} icon={Wallet} tone="success" spark={visible.map((p) => p.giving)} loading={loading} />
         </div>
 
         <div className="db-bento">
@@ -151,9 +161,9 @@ const Graph = () => {
           </div>
         </div>
 
-        {totals.bestDay && !loading && (
+        {rangeTotals.bestDay && !loading && (
           <p className="db-row-meta" style={{ margin: 0 }}>
-            Best attended service: {totals.bestDay.label} with {totals.bestDay.members.toLocaleString()} check-ins.
+            Best attended service: {rangeTotals.bestDay.label} with {rangeTotals.bestDay.members.toLocaleString()} check-ins.
           </p>
         )}
       </div>

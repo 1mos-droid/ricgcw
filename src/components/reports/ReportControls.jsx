@@ -2,6 +2,7 @@ import React from 'react';
 import { MenuItem, TextField } from '@mui/material';
 import { BarChart3, Wallet, Users, CalendarCheck } from 'lucide-react';
 import Section from '../page/Section';
+import YearSelect from '../page/YearSelect';
 import { BRANCHES, MONTHS, RANGE_PRESETS, REPORT_TYPES } from './reportData';
 import './reports.css';
 
@@ -9,13 +10,10 @@ const TYPE_ICONS = { general: BarChart3, financial: Wallet, members: Users, atte
 
 /**
  * Report builder form: report type tiles, date range and branch. Fully
- * controlled; the page owns the state so the preview stays in sync.
+ * controlled; the page owns the state so the preview stays in sync. `years`
+ * lists the years that hold records, newest first.
  */
-export default function ReportControls({ type, onType, range, onRange, branch, onBranch, branchLocked }) {
-  const years = React.useMemo(() => {
-    const y = new Date().getFullYear();
-    return Array.from({ length: 6 }, (_, i) => y - i);
-  }, []);
+export default function ReportControls({ type, onType, range, onRange, branch, onBranch, branchLocked, years }) {
   const setRange = (patch) => onRange({ ...range, ...patch });
 
   return (
@@ -52,14 +50,13 @@ export default function ReportControls({ type, onType, range, onRange, branch, o
           <TextField select size="small" fullWidth value={range.preset} onChange={(e) => setRange({ preset: e.target.value })} inputProps={{ 'aria-label': 'Date range' }}>
             {RANGE_PRESETS.map((p) => <MenuItem key={p.id} value={p.id}>{p.label}</MenuItem>)}
           </TextField>
+          {range.preset === 'year' && <YearSelect years={years} value={range.year} onChange={(year) => setRange({ year })} sx={{ mt: 1, width: '100%' }} />}
           {range.preset === 'month' && (
             <div className="rp-pair">
               <TextField select size="small" value={range.month} onChange={(e) => setRange({ month: Number(e.target.value) })} inputProps={{ 'aria-label': 'Month' }}>
                 {MONTHS.map((m) => <MenuItem key={m.value} value={m.value}>{m.label}</MenuItem>)}
               </TextField>
-              <TextField select size="small" value={range.year} onChange={(e) => setRange({ year: Number(e.target.value) })} inputProps={{ 'aria-label': 'Year' }}>
-                {years.map((y) => <MenuItem key={y} value={y}>{y}</MenuItem>)}
-              </TextField>
+              <YearSelect years={years} value={range.year} onChange={(year) => setRange({ year })} />
             </div>
           )}
           {range.preset === 'custom' && (
