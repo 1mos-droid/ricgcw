@@ -76,14 +76,9 @@ vi.mock('jspdf-autotable', () => ({
   default: vi.fn(),
 }));
 
-const mockWriteFile = vi.fn();
-vi.mock('xlsx', () => ({
-  utils: {
-    json_to_sheet: vi.fn(),
-    book_new: vi.fn(),
-    book_append_sheet: vi.fn(),
-  },
-  writeFile: (...args) => mockWriteFile(...args),
+const mockSaveWorkbook = vi.fn();
+vi.mock('../utils/brandedWorkbook', () => ({
+  saveBrandedWorkbook: (...args) => mockSaveWorkbook(...args),
 }));
 
 vi.mock('react-qr-code', () => ({
@@ -219,12 +214,14 @@ describe('Members Page - directory, profile, selection and deletion', () => {
     expect(mockDeleteDoc).not.toHaveBeenCalled();
   }, 15000);
 
-  it('loads the spreadsheet library only when exporting to Excel', async () => {
+  it('exports the directory to a branded Excel file', async () => {
     renderPage();
     await screen.findByText('Kwame Mensah');
     fireEvent.click(screen.getByRole('button', { name: 'Export' }));
     fireEvent.click(await screen.findByText('Export as Excel'));
-    await waitFor(() => expect(mockWriteFile).toHaveBeenCalled());
-    expect(mockShowNotification).toHaveBeenCalledWith('Member directory exported as Excel');
+    await waitFor(() => expect(mockShowNotification).toHaveBeenCalledWith('Member directory exported as Excel'));
+    const [{ title, sheets }] = mockSaveWorkbook.mock.calls[0];
+    expect(title).toBe('Member directory');
+    expect(sheets[0].rows).toEqual(expect.arrayContaining([expect.objectContaining({ Name: 'Kwame Mensah' })]));
   }, 15000);
 });

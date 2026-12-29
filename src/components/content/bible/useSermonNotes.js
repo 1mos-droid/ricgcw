@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { createSermonNote, addScriptureToNote, addTagToNote, formatNotesForExport } from '../../../utils/sermonNotes';
+import { createSermonNote, addScriptureToNote, addTagToNote } from '../../../utils/sermonNotes';
+import { saveNoteDocument } from '../../../utils/noteDocument';
 
 const STORAGE_KEY = 'ricgcw_sermon_notes';
 const EMPTY_FORM = { title: '', preacher: '', notesText: '', tags: '' };
@@ -83,7 +84,7 @@ export default function useSermonNotes(notify) {
     notify('Sermon note deleted.', 'info');
   };
 
-  const exportNote = () => {
+  const exportNote = async () => {
     if (!form.title.trim()) {
       notify('Please enter a title before exporting.', 'warning');
       return;
@@ -96,16 +97,13 @@ export default function useSermonNotes(notify) {
       tags: parseTags(form.tags),
       scriptureReferences: [],
     };
-    const file = new Blob([formatNotesForExport(noteToExport)], { type: 'text/plain' });
-    const url = URL.createObjectURL(file);
-    const element = document.createElement('a');
-    element.href = url;
-    element.download = `${noteToExport.title.replace(/\s+/g, '_')}_study_journal.txt`;
-    document.body.appendChild(element);
-    element.click();
-    document.body.removeChild(element);
-    setTimeout(() => URL.revokeObjectURL(url), 0);
-    notify('Journal notes downloaded!', 'success');
+    try {
+      await saveNoteDocument(noteToExport);
+      notify('Note downloaded as a Word document.', 'success');
+    } catch (err) {
+      console.error('Sermon note export error:', err);
+      notify('The note could not be downloaded. Please try again.', 'error');
+    }
   };
 
   return { savedNotes, activeNote, form, updateForm, addReferences, removeReference, saveNote, newNote, loadNote, deleteNote, exportNote };

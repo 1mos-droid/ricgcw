@@ -9,41 +9,44 @@ const ColorModeContext = createContext({ toggleColorMode: () => {}, mode: 'light
 export const useColorMode = () => useContext(ColorModeContext);
 
 /*
- * "Sanctuary" v2 tokens. Keep these values in sync with the CSS variables in
+ * "Sanctuary" v2 tokens. Colours come from the church logo: Court green and
+ * ocean blue from the globe, gold from the ring; greys lean green, never blue
+ * or purple. Success is a yellower leaf green so it never reads as the brand.
+ * Keep these values in sync with the CSS variables in
  * src/index.css (:root and .dark-theme).
  *
- * Contrast notes (WCAG AA): Royal #5B4BDB carries white text at 6.0:1; dark
- * mode Royal #8B7DFF carries #0F0F14 text at 5.9:1. Chip text colours (softText)
+ * Contrast notes (WCAG AA): Court green #0F6B43 carries white text at
+ * 6.5:1; dark mode #6DBB95 carries #101512 text at 8:1. Chip text colours (softText)
  * reach >= 4.5:1 on their 10% tints.
  */
 const PALETTES = {
   light: {
-    primary: { main: '#5B4BDB', light: '#7A6CE6', dark: '#4C3DC9', contrastText: '#FFFFFF', soft: '#EFEDFF', softText: '#4C3DC9' },
-    secondary: { main: '#0F0F14', light: '#2A2A33', dark: '#000000', contrastText: '#FFFFFF', soft: '#F1F1F4', softText: '#2A2A33' },
-    gold: { main: '#F2B33D', light: '#F6C96E', dark: '#C98F1F', contrastText: '#0F0F14', soft: '#FDF4E2', softText: '#7A5200' },
-    success: { main: '#16A34A', light: '#4ADE80', dark: '#15803D', contrastText: '#FFFFFF', soft: '#E8F6EE', softText: '#15803D' },
+    primary: { main: '#0F6B43', light: '#3F8D68', dark: '#0B5434', contrastText: '#FFFFFF', soft: '#E6F1EA', softText: '#0B5434' },
+    secondary: { main: '#101512', light: '#2A322D', dark: '#000000', contrastText: '#FFFFFF', soft: '#EFF2EF', softText: '#2A322D' },
+    gold: { main: '#F2B33D', light: '#F6C96E', dark: '#C98F1F', contrastText: '#101512', soft: '#FDF4E2', softText: '#7A5200' },
+    success: { main: '#4A7F17', light: '#A3D65C', dark: '#3F6F12', contrastText: '#FFFFFF', soft: '#EEF6E1', softText: '#3F6F12' },
     error: { main: '#DC2626', light: '#F87171', dark: '#B91C1C', contrastText: '#FFFFFF', soft: '#FCE9E9', softText: '#B91C1C' },
     warning: { main: '#D97706', light: '#FBBF24', dark: '#B45309', contrastText: '#FFFFFF', soft: '#FCF1E4', softText: '#B45309' },
-    info: { main: '#2563EB', light: '#60A5FA', dark: '#1D4ED8', contrastText: '#FFFFFF', soft: '#E9EFFD', softText: '#1D4ED8' },
-    text: { primary: '#0F0F14', secondary: '#5C5C6B', disabled: '#8A8A99' },
-    background: { default: '#F4F4F6', paper: '#FFFFFF', canvas: '#FFFFFF', subtle: '#F7F7F9', raised: '#FFFFFF', hover: '#F4F4F6' },
-    divider: '#E6E6EB',
-    borderStrong: '#D4D4DC',
-    chart: ['#5B4BDB', '#F2B33D', '#14B8A6', '#F43F5E', '#64748B'],
+    info: { main: '#0C6E9F', light: '#5BB0DF', dark: '#0A5C86', contrastText: '#FFFFFF', soft: '#E4F1F8', softText: '#0A5C86' },
+    text: { primary: '#101512', secondary: '#57605A', disabled: '#848C87' },
+    background: { default: '#F3F5F3', paper: '#FFFFFF', canvas: '#FFFFFF', subtle: '#F7F8F6', raised: '#FFFFFF', hover: '#F3F5F3' },
+    divider: '#E3E7E3',
+    borderStrong: '#CED5D0',
+    chart: ['#0F6B43', '#F2B33D', '#1B86B8', '#C2452F', '#6B756F'],
   },
   dark: {
-    primary: { main: '#8B7DFF', light: '#A99FFF', dark: '#7A6CF0', contrastText: '#0F0F14', soft: '#1E1A3A', softText: '#B4ABFF' },
-    secondary: { main: '#F5F5F7', light: '#FFFFFF', dark: '#D4D4DC', contrastText: '#0F0F14', soft: '#1F1F25', softText: '#E4E4EA' },
-    gold: { main: '#F2B33D', light: '#F6C96E', dark: '#C98F1F', contrastText: '#0F0F14', soft: '#2B2312', softText: '#F6C96E' },
-    success: { main: '#4ADE80', light: '#86EFAC', dark: '#22C55E', contrastText: '#052E16', soft: '#10291A', softText: '#6EE7A0' },
+    primary: { main: '#6DBB95', light: '#86CBA9', dark: '#54A67E', contrastText: '#101512', soft: '#15291F', softText: '#95D5B5' },
+    secondary: { main: '#F3F6F4', light: '#FFFFFF', dark: '#CED5D0', contrastText: '#101512', soft: '#1F2421', softText: '#E2E7E3' },
+    gold: { main: '#F2B33D', light: '#F6C96E', dark: '#C98F1F', contrastText: '#101512', soft: '#2B2312', softText: '#F6C96E' },
+    success: { main: '#A3D65C', light: '#BFE58A', dark: '#83B83E', contrastText: '#16210A', soft: '#1E2A10', softText: '#B5DC7C' },
     error: { main: '#F87171', light: '#FCA5A5', dark: '#EF4444', contrastText: '#2A0A0A', soft: '#2F1416', softText: '#FCA5A5' },
     warning: { main: '#FBBF24', light: '#FCD34D', dark: '#F59E0B', contrastText: '#2A1E0B', soft: '#2D2410', softText: '#FCD06A' },
-    info: { main: '#60A5FA', light: '#93C5FD', dark: '#3B82F6', contrastText: '#0B1A33', soft: '#111F38', softText: '#93C5FD' },
-    text: { primary: '#F5F5F7', secondary: '#A1A1AE', disabled: '#71717E' },
-    background: { default: '#09090B', paper: '#111114', canvas: '#111114', subtle: '#18181C', raised: '#18181C', hover: '#1C1C21' },
-    divider: '#26262C',
-    borderStrong: '#34343C',
-    chart: ['#8B7DFF', '#F2B33D', '#14B8A6', '#F43F5E', '#64748B'],
+    info: { main: '#5BB0DF', light: '#8CCBEC', dark: '#3796C7', contrastText: '#071A26', soft: '#0F2533', softText: '#8CCBEC' },
+    text: { primary: '#F3F6F4', secondary: '#A3ACA6', disabled: '#737C76' },
+    background: { default: '#0A0D0B', paper: '#111412', canvas: '#111412', subtle: '#181C19', raised: '#181C19', hover: '#1D221E' },
+    divider: '#272D29',
+    borderStrong: '#353D37',
+    chart: ['#4FA67D', '#F2B33D', '#1B86B8', '#C2452F', '#6B756F'],
   },
 };
 
@@ -51,7 +54,7 @@ const FONT_UI = '"Geist", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Seg
 
 // One overlay elevation for menus, popovers and dialogs. Cards stay flat.
 const overlayShadow = (isLight) => (isLight
-  ? '0 1px 2px rgba(15, 15, 20, 0.06), 0 16px 40px -12px rgba(15, 15, 20, 0.22)'
+  ? '0 1px 2px rgba(16, 21, 18, 0.06), 0 16px 40px -12px rgba(16, 21, 18, 0.22)'
   : '0 1px 2px rgba(0, 0, 0, 0.5), 0 20px 48px -12px rgba(0, 0, 0, 0.7)');
 
 // Coarse pointers (touch) get 44px targets; mouse users get a denser 36px.
@@ -158,7 +161,7 @@ const getDesignTokens = (mode) => {
             '&:hover': { boxShadow: 'none' },
             '&:active': { boxShadow: 'none', transform: 'translateY(0.5px)' },
             [COARSE]: { minHeight: 44 },
-            // Secondary = white with border; tertiary = ghost. Royal is reserved
+            // Secondary = white with border; tertiary = ghost. Green is reserved
             // for the single contained primary action on a screen.
             ...(ownerState.variant === 'outlined' && (ownerState.color === 'primary' || ownerState.color === 'inherit' || ownerState.color === 'secondary') && {
               color: p.text.primary,
@@ -171,8 +174,8 @@ const getDesignTokens = (mode) => {
               '&:hover': { backgroundColor: hoverBg, color: p.text.primary },
             }),
             ...(ownerState.variant === 'contained' && ownerState.color === 'primary' && {
-              boxShadow: isLight ? 'inset 0 1px 0 rgba(255,255,255,0.12), 0 1px 2px rgba(91, 75, 219, 0.3)' : 'none',
-              '&:hover': { backgroundColor: isLight ? p.primary.dark : p.primary.light, boxShadow: isLight ? 'inset 0 1px 0 rgba(255,255,255,0.12), 0 1px 2px rgba(91, 75, 219, 0.3)' : 'none' },
+              boxShadow: isLight ? 'inset 0 1px 0 rgba(255,255,255,0.12), 0 1px 2px rgba(15, 107, 67, 0.3)' : 'none',
+              '&:hover': { backgroundColor: isLight ? p.primary.dark : p.primary.light, boxShadow: isLight ? 'inset 0 1px 0 rgba(255,255,255,0.12), 0 1px 2px rgba(15, 107, 67, 0.3)' : 'none' },
             }),
           }),
           sizeSmall: { minHeight: 30, paddingInline: 10, fontSize: '0.8125rem', [COARSE]: { minHeight: 40 } },
@@ -213,7 +216,7 @@ const getDesignTokens = (mode) => {
             color: p.text.secondary,
             border: 0,
             '&:hover': { backgroundColor: hoverBg },
-            '&.Mui-selected': { backgroundColor: p.background.canvas, color: p.text.primary, boxShadow: isLight ? '0 1px 2px rgba(15,15,20,0.08)' : 'none' },
+            '&.Mui-selected': { backgroundColor: p.background.canvas, color: p.text.primary, boxShadow: isLight ? '0 1px 2px rgba(16,21,18,0.08)' : 'none' },
             '&.Mui-selected:hover': { backgroundColor: p.background.canvas },
             [COARSE]: { minHeight: 40 },
           },
@@ -267,7 +270,7 @@ const getDesignTokens = (mode) => {
       },
       MuiBackdrop: {
         styleOverrides: {
-          root: { backgroundColor: isLight ? 'rgba(15, 15, 20, 0.36)' : 'rgba(0, 0, 0, 0.66)' },
+          root: { backgroundColor: isLight ? 'rgba(16, 21, 18, 0.36)' : 'rgba(0, 0, 0, 0.66)' },
           invisible: { backgroundColor: 'transparent' },
         },
       },
@@ -354,14 +357,14 @@ const getDesignTokens = (mode) => {
         defaultProps: { enterDelay: 250 },
         styleOverrides: {
           tooltip: {
-            backgroundColor: isLight ? '#0F0F14' : '#F5F5F7',
-            color: isLight ? '#FFFFFF' : '#0F0F14',
+            backgroundColor: isLight ? '#101512' : '#F3F6F4',
+            color: isLight ? '#FFFFFF' : '#101512',
             fontSize: '0.75rem',
             fontWeight: 500,
             borderRadius: 6,
             padding: '5px 8px',
           },
-          arrow: { color: isLight ? '#0F0F14' : '#F5F5F7' },
+          arrow: { color: isLight ? '#101512' : '#F3F6F4' },
         },
       },
       MuiChip: {
@@ -482,7 +485,7 @@ const getDesignTokens = (mode) => {
             '&.Mui-checked + .MuiSwitch-track': { opacity: 1, backgroundColor: p.primary.main },
           },
           thumb: { width: 16, height: 16, boxShadow: 'none', backgroundColor: '#FFFFFF' },
-          track: { borderRadius: 999, backgroundColor: isLight ? '#D4D4DC' : '#3F3F48', opacity: 1 },
+          track: { borderRadius: 999, backgroundColor: isLight ? '#CED5D0' : '#3F4842', opacity: 1 },
         },
       },
       MuiSlider: { styleOverrides: { thumb: { boxShadow: 'none', '&:hover, &.Mui-focusVisible': { boxShadow: `0 0 0 6px ${alpha(p.primary.main, 0.16)}` } } } },
@@ -558,7 +561,7 @@ const getDesignTokens = (mode) => {
       MuiAlertTitle: { styleOverrides: { root: { fontWeight: 600, fontSize: '0.875rem', marginBottom: 2 } } },
       MuiSnackbar: { defaultProps: { anchorOrigin: { vertical: 'bottom', horizontal: 'right' } } },
       MuiSnackbarContent: {
-        styleOverrides: { root: { borderRadius: 10, backgroundColor: isLight ? '#0F0F14' : '#F5F5F7', color: isLight ? '#FFFFFF' : '#0F0F14', fontSize: '0.875rem', boxShadow: overlay } },
+        styleOverrides: { root: { borderRadius: 10, backgroundColor: isLight ? '#101512' : '#F3F6F4', color: isLight ? '#FFFFFF' : '#101512', fontSize: '0.875rem', boxShadow: overlay } },
       },
       MuiLinearProgress: {
         styleOverrides: { root: { height: 6, borderRadius: 999, backgroundColor: p.background.subtle }, bar: { borderRadius: 999 } },
@@ -567,7 +570,7 @@ const getDesignTokens = (mode) => {
       MuiSkeleton: {
         defaultProps: { animation: 'wave' },
         styleOverrides: {
-          root: { backgroundColor: isLight ? '#EEEEF2' : '#1F1F25' },
+          root: { backgroundColor: isLight ? '#EBEFEC' : '#1F2421' },
           rounded: { borderRadius: 8 },
           text: { borderRadius: 4 },
         },
@@ -633,7 +636,7 @@ export default function ThemeConfig({ children }) {
     root.setAttribute('data-theme', mode);
     root.className = mode === 'light' ? 'light-theme' : 'dark-theme';
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', mode === 'light' ? '#F4F4F6' : '#09090B');
+    if (meta) meta.setAttribute('content', mode === 'light' ? '#F3F5F3' : '#0A0D0B');
   }, [mode]);
 
   const theme = useMemo(() => buildTheme(mode), [mode]);

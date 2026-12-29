@@ -4,19 +4,19 @@
  * Core tokens live in src/index.css. Class names are used by Login.jsx.
  */
 .eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 500; color: var(--color-primary); }
-.eyebrow.light { color: #c9c2ff; }
+.eyebrow.light { color: #c4e0d1; }
 
 /* ---------- Auth (Login) ---------- */
 .auth-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100dvh; padding: 8px; gap: 8px; background: var(--bg-shell); }
 .auth-visual {
   position: relative; min-height: calc(100dvh - 16px); border-radius: var(--canvas-radius, 14px); overflow: hidden; color: #fff;
-  background: #0b0a1a; display: flex; flex-direction: column; justify-content: space-between; padding: 36px; isolation: isolate;
+  background: #0b1410; display: flex; flex-direction: column; justify-content: space-between; padding: 36px; isolation: isolate;
 }
 .auth-photo { position: absolute; inset: 0; z-index: -2; background: url('/community-worship.jpg') center / cover; filter: grayscale(1) contrast(1.05); opacity: .55; }
 .auth-visual-shade {
   position: absolute; inset: 0; z-index: -1;
   background:
-    linear-gradient(180deg, rgba(11, 10, 26, 0.55) 0%, rgba(11, 10, 26, 0.85) 100%);
+    linear-gradient(180deg, rgba(11, 20, 16, 0.55) 0%, rgba(11, 20, 16, 0.85) 100%);
 }
 .auth-visual-top, .auth-visual-bottom, .auth-panel-top, .auth-footer, .auth-footer > div { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
 .auth-brand { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 650; letter-spacing: -0.01em; }
@@ -70,7 +70,7 @@
 .wm-tabs .MuiTab-root.Mui-focusVisible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
 .wm-tab-label { position: relative; display: grid; place-items: center; width: 100%; min-height: 38px; padding: 6px 10px; box-sizing: border-box; }
 .wm-tab-label > span:last-child { position: relative; z-index: 1; }
-.wm-active-pill { position: absolute; inset: 0; background: var(--bg-canvas); border-radius: 7px; box-shadow: 0 1px 2px rgba(15, 15, 20, 0.08), 0 0 0 1px var(--border-color); }
+.wm-active-pill { position: absolute; inset: 0; background: var(--bg-canvas); border-radius: 7px; box-shadow: 0 1px 2px rgba(16, 21, 18, 0.08), 0 0 0 1px var(--border-color); }
 .rare-strength { display: flex; align-items: center; gap: 12px; padding-top: 10px; font-size: 12px; color: var(--text-secondary); }
 .rare-strength-bars { display: flex; flex: 1; gap: 4px; }
 .rare-strength-bars i { height: 3px; border-radius: 3px; flex: 1; background: var(--border-color); }

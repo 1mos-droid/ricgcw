@@ -3,25 +3,13 @@ import { Button } from '@mui/material';
 import { Download } from 'lucide-react';
 import QRCode from 'react-qr-code';
 import ResponsiveDialog from '../page/ResponsiveDialog';
+import { saveQrImage } from '../../utils/qrImage';
 
-const download = () => {
-  const svg = document.getElementById('RegistrationQRCode');
-  if (!svg) return;
-  const svgData = new XMLSerializer().serializeToString(svg);
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
-  const img = new Image();
-  img.onload = () => {
-    canvas.width = img.width;
-    canvas.height = img.height;
-    ctx.drawImage(img, 0, 0);
-    const link = document.createElement('a');
-    link.download = 'Onboarding_QR.png';
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-  };
-  img.src = `data:image/svg+xml;base64,${btoa(svgData)}`;
-};
+const download = () => saveQrImage('RegistrationQRCode', {
+  title: 'Scan to join',
+  note: `${window.location.host}/join`,
+  fileName: 'Onboarding_QR.png',
+});
 
 /** QR code that opens the public /join registration form. */
 export default function JoinQrDialog({ open, onClose }) {

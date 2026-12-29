@@ -77,7 +77,7 @@
   transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease;
 }
 .sidebar-link svg { flex-shrink: 0; color: var(--text-tertiary); transition: color var(--duration-fast) ease; }
-.sidebar-link:hover { background: rgba(15, 15, 20, 0.045); color: var(--text-primary); }
+.sidebar-link:hover { background: rgba(16, 21, 18, 0.045); color: var(--text-primary); }
 .dark-theme .sidebar-link:hover { background: rgba(255, 255, 255, 0.05); }
 .sidebar-link:hover svg { color: var(--text-secondary); }
 .sidebar-link[aria-current='page'] { background: var(--bg-canvas); border-color: var(--border-color); color: var(--text-primary); box-shadow: var(--shadow-raised); }
@@ -102,7 +102,7 @@
 .sidebar-legal a { color: var(--text-tertiary); text-decoration: none; }
 .sidebar-legal a:hover { color: var(--text-secondary); text-decoration: underline; }
 .sidebar-collapse { width: 30px; height: 30px; flex-shrink: 0; display: grid; place-items: center; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-tertiary); cursor: pointer; }
-.sidebar-collapse:hover { background: rgba(15, 15, 20, 0.05); color: var(--text-primary); }
+.sidebar-collapse:hover { background: rgba(16, 21, 18, 0.05); color: var(--text-primary); }
 .dark-theme .sidebar-collapse:hover { background: rgba(255, 255, 255, 0.06); }
 
 /* Collapsed icon rail */
@@ -175,7 +175,7 @@ a.topbar-workspace:hover { background: var(--bg-hover); color: var(--text-primar
 .tabbar-primary-icon {
   width: 52px; height: 52px; margin-top: -26px; margin-bottom: 1px; display: grid; place-items: center; border-radius: 18px;
   background: var(--color-primary); color: var(--color-on-primary);
-  box-shadow: 0 8px 20px -6px rgba(91, 75, 219, 0.55), 0 0 0 4px var(--bg-canvas);
+  box-shadow: 0 8px 20px -6px rgba(15, 107, 67, 0.55), 0 0 0 4px var(--bg-canvas);
   transition: transform var(--duration-fast) ease;
 }
 .tabbar .tabbar-primary:active .tabbar-primary-icon { transform: scale(0.96); }

@@ -2,6 +2,7 @@ import React, { useId, useState } from 'react';
 import { Button } from '@mui/material';
 import { Check, Copy, Download } from 'lucide-react';
 import QRCode from 'react-qr-code';
+import { saveQrImage } from '../../utils/qrImage';
 import './visitors.css';
 
 const ICON = { size: 18, strokeWidth: 1.75 };
@@ -41,27 +42,11 @@ const WelcomeQrCard = ({
     }
   };
 
-  const download = () => {
-    const svg = document.getElementById(svgId);
-    if (!svg) return;
-    const data = new XMLSerializer().serializeToString(svg);
-    const canvas = document.createElement('canvas');
-    const pad = 32;
-    canvas.width = size + pad * 2;
-    canvas.height = size + pad * 2;
-    const ctx = canvas.getContext('2d');
-    const img = new Image();
-    img.onload = () => {
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(img, pad, pad, size, size);
-      const link = document.createElement('a');
-      link.download = 'Visitor_Welcome_QR.png';
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-    };
-    img.src = `data:image/svg+xml;base64,${btoa(unescape(encodeURIComponent(data)))}`;
-  };
+  const download = () => saveQrImage(svgId, {
+    title: 'Visiting today? Scan to say hello',
+    note: url.replace(/^https?:\/\//, ''),
+    fileName: 'Visitor_Welcome_QR.png',
+  });
 
   return (
     <div className="wq" data-variant={variant}>

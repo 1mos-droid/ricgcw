@@ -168,18 +168,18 @@ export const buildYearReview = (sources, { year, branch = 'all', now = new Date(
  * Story cards worth showing for a recap, in order. Cards without data are
  * left out, and the branch-by-branch ones only appear with several branches.
  * @param {object} review - From buildYearReview().
- * @returns {Array<{ id: string, tone: 'ink'|'royal'|'gold'|'paper' }>}
+ * @returns {Array<{ id: string, tone: 'ink'|'green'|'gold'|'paper' }>}
  */
 export const getStoryCards = (review) => {
   const { money, services, people, growth, branches } = review;
   const several = branches.length > 1;
   return [
     { id: 'intro', tone: 'ink', show: true },
-    { id: 'income', tone: 'royal', show: money.income > 0 },
+    { id: 'income', tone: 'green', show: money.income > 0 },
     { id: 'months', tone: 'paper', show: Boolean(money.bestMonth) },
     { id: 'highest', tone: 'ink', show: Boolean(services.best) },
     { id: 'highestByBranch', tone: 'paper', show: several && Boolean(services.best) },
-    { id: 'peopleByBranch', tone: 'royal', show: several && people.overall.winners.length > 0 },
+    { id: 'peopleByBranch', tone: 'green', show: several && people.overall.winners.length > 0 },
     { id: 'champion', tone: 'gold', show: people.overall.winners.length > 0 },
     { id: 'growth', tone: 'paper', show: growth.newMembers + growth.firstTime + growth.events > 0 },
     { id: 'summary', tone: 'ink', show: true },

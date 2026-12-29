@@ -36,7 +36,7 @@
   }
   .db-actions::-webkit-scrollbar { display: none; }
   .db-action { flex: 0 0 auto; padding: 0 14px; gap: 6px; border-radius: 999px; scroll-snap-align: start; white-space: nowrap; }
-  .db-action[data-primary='true'] { padding-inline: 16px; font-weight: 600; box-shadow: 0 4px 12px -4px rgba(91, 75, 219, 0.5); }
+  .db-action[data-primary='true'] { padding-inline: 16px; font-weight: 600; box-shadow: 0 4px 12px -4px rgba(15, 107, 67, 0.5); }
 }
 
 /* ---------- Bento grid ---------- */
@@ -160,7 +160,7 @@
 .db-branch-value { font-family: var(--font-figures); font-size: 13px; font-weight: 600; color: var(--text-primary); text-align: right; min-width: 64px; font-variant-numeric: tabular-nums; }
 .db-seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--bg-subtle); border: 1px solid var(--border-color); }
 .db-seg button { height: 26px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
-.db-seg button[aria-pressed='true'] { background: var(--bg-canvas); color: var(--text-primary); box-shadow: 0 1px 2px rgba(15, 15, 20, 0.08); }
+.db-seg button[aria-pressed='true'] { background: var(--bg-canvas); color: var(--text-primary); box-shadow: 0 1px 2px rgba(16, 21, 18, 0.08); }
 @media (pointer: coarse) { .db-seg button { height: 36px; padding: 0 14px; } }
 @media (max-width: 599.95px) { .db-branch { grid-template-columns: 84px minmax(0, 1fr) auto; } }
 

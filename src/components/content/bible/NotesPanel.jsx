@@ -52,8 +52,8 @@ export default function NotesPanel({ notes }) {
           />
           <Box sx={{ display: 'flex', gap: 1 }}>
             <Button type="submit" variant="contained" fullWidth>Save note</Button>
-            <Tooltip title="Download as text">
-              <Button variant="outlined" onClick={exportNote} aria-label="Download note as a text file" sx={{ minWidth: 44, px: 1.25 }}>
+            <Tooltip title="Download as Word">
+              <Button variant="outlined" onClick={exportNote} aria-label="Download note as a Word document" sx={{ minWidth: 44, px: 1.25 }}>
                 <Download size={18} strokeWidth={1.75} />
               </Button>
             </Tooltip>
