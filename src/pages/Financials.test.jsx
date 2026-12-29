@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { MemoryRouter } from 'react-router-dom';
 import Financials from './Financials';
@@ -60,6 +60,43 @@ describe('Financials page', () => {
     expect(screen.getByText('treasurer@x.org')).toBeInTheDocument();
     expect(screen.getByText('Awaiting signature')).toBeInTheDocument();
     expect(screen.getByText('GHC 380')).toBeInTheDocument();
+  });
+
+  it('counts only the current year and opens an earlier year from the period select', async () => {
+    const year = new Date().getUTCFullYear();
+    getTransactions.mockResolvedValue({
+      success: true,
+      data: [
+        { id: 'new', type: 'contribution', amount: 90, description: 'This year gift', category: 'Mallam', date: `${year}-01-01` },
+        { id: 'old', type: 'contribution', amount: 640, description: 'Last year gift', category: 'Mallam', date: `${year - 1}-12-31` },
+      ],
+    });
+    renderPage();
+    expect(await screen.findAllByText('This year gift')).not.toHaveLength(0);
+    expect(screen.queryByText('Last year gift')).not.toBeInTheDocument();
+    expect(screen.getAllByText('GHC 90').length).toBeGreaterThan(0);
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Period' }));
+    fireEvent.click(within(screen.getByRole('listbox')).getByText(String(year - 1)));
+    expect(await screen.findAllByText('Last year gift')).not.toHaveLength(0);
+    expect(screen.queryByText('This year gift')).not.toBeInTheDocument();
+    expect(screen.getAllByText('GHC 640').length).toBeGreaterThan(0);
+  });
+
+  it('does not measure a new January against last December', async () => {
+    vi.useFakeTimers({ now: new Date('2027-01-02T10:00:00Z'), toFake: ['Date'] });
+    try {
+      getTransactions.mockResolvedValue({
+        success: true,
+        data: [{ id: 'dec', type: 'contribution', amount: 640, description: 'December gift', category: 'Mallam', date: '2026-12-20' }],
+      });
+      renderPage();
+      expect(await screen.findAllByText('Nothing recorded in 2027 yet')).not.toHaveLength(0);
+      expect(screen.queryByText('-100%')).not.toBeInTheDocument();
+      expect(screen.queryByText('this month')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('opens the record dialog from ?action=new', async () => {

@@ -1,13 +1,15 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { CalendarDays, History, UserRoundPlus, Users } from 'lucide-react';
-import { format, subDays } from 'date-fns';
+import { format } from 'date-fns';
 import Section from '../page/Section';
 import StatCard from '../page/StatCard';
 import DataList from '../page/DataList';
 import EmptyState from '../page/EmptyState';
 import StatusChip from '../page/StatusChip';
+import YearSelect from '../page/YearSelect';
 import { getVisitorCounts, getVisitorTotals } from '../../services/attendanceService';
 import { safeParseDate } from '../../utils/dateUtils';
+import { filterByYear, getCurrentYear, listYears } from '../../utils/yearUtils';
 import './attendance.css';
 
 const memberCount = (record) => (record.attendees || []).filter((a) => a && a.id).length;
@@ -48,23 +50,25 @@ const COLUMNS = [
 
 /**
  * Past services with member and visitor counts, a 12-service trend and
- * headline numbers. Rows open the service report.
+ * headline numbers, one calendar year at a time. Rows open the service report.
  *
  * @param {object} props
  * @param {Array<object>} props.records - Attendance records, newest first.
  * @param {boolean} props.loading
  * @param {(record: object) => void} props.onOpen
  */
-const ServiceHistory = ({ records, loading, onOpen }) => {
+const ServiceHistory = ({ records: allRecords, loading, onOpen }) => {
+  const [year, setYear] = useState(() => getCurrentYear());
+  const years = useMemo(() => listYears(allRecords.map((r) => r.date)), [allRecords]);
+  const records = useMemo(() => filterByYear(allRecords, year), [allRecords, year]);
+  const period = year === 'all' ? 'All time' : String(year);
+
   const stats = useMemo(() => {
-    const recent = records.slice(0, 8);
-    const avg = recent.length ? Math.round(recent.reduce((n, r) => n + memberCount(r), 0) / recent.length) : 0;
-    const cutoff = subDays(new Date(), 28);
-    const lastMonth = records.filter((r) => safeParseDate(r.date) >= cutoff);
+    const avg = records.length ? Math.round(records.reduce((n, r) => n + memberCount(r), 0) / records.length) : 0;
     return {
       avg,
-      spark: recent.map(memberCount).reverse(),
-      visitors: getVisitorTotals(lastMonth),
+      spark: records.slice(0, 8).map(memberCount).reverse(),
+      visitors: getVisitorTotals(records),
       services: records.length,
     };
   }, [records]);
@@ -87,10 +91,13 @@ const ServiceHistory = ({ records, loading, onOpen }) => {
 
   return (
     <div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 12 }}>
+        <YearSelect years={years} value={year} onChange={setYear} allowAll />
+      </div>
       <div className="att-history-stats">
-        <StatCard label="Average members" value={stats.avg} icon={Users} tone="brand" spark={stats.spark} footnote="Last 8 services" loading={loading} />
-        <StatCard label="Visitors, last 4 weeks" value={stats.visitors.total} icon={UserRoundPlus} tone="warning" footnote={`${stats.visitors.firstTime} first time`} loading={loading} />
-        <StatCard label="Services recorded" value={stats.services} icon={CalendarDays} loading={loading} />
+        <StatCard label="Average members" value={stats.avg} icon={Users} tone="brand" spark={stats.spark} footnote={`Per service · ${period}`} loading={loading} />
+        <StatCard label="Visitors" value={stats.visitors.total} icon={UserRoundPlus} tone="warning" footnote={`${stats.visitors.firstTime} first time · ${period}`} loading={loading} />
+        <StatCard label="Services recorded" value={stats.services} icon={CalendarDays} footnote={period} loading={loading} />
       </div>
 
       {trend.length > 1 && (
@@ -122,7 +129,7 @@ const ServiceHistory = ({ records, loading, onOpen }) => {
           getRowId={(r) => r.id}
           onRowClick={onOpen}
           ariaLabel="Service history"
-          empty={<EmptyState compact icon={History} title="No services recorded yet" description="Save attendance on the Check-in tab and it shows up here." />}
+          empty={<EmptyState compact icon={History} title={years.length > 1 ? `No services recorded in ${period} yet` : 'No services recorded yet'} description={years.length > 1 ? 'Each year starts fresh. Pick an earlier year above to see its services.' : 'Save attendance on the Check-in tab and it shows up here.'} />}
         />
       </Section>
     </div>

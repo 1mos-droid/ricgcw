@@ -12,12 +12,14 @@ import ActivityCard from './ActivityCard';
 import AttentionCard from './AttentionCard';
 import VolunteerRosterCard from './VolunteerRosterCard';
 import BranchBreakdownCard from './BranchBreakdownCard';
+import RecapBanner from '../yearReview/RecapBanner';
 import {
   buildBranchBreakdown, buildRecentActivity, buildWeeklySeries, formatMoney, formatMoneyCompact, getMonthTotals,
   getThisSunday, getUpcomingBirthdays, groupAttendanceByDay, isBirthdayEvent, percentChange,
 } from './dashboardMetrics';
 import { getPendingAudit, getSafetyStatus, getVolunteerSlots } from './operationsMetrics';
 import { safeParseDate } from '../../utils/dateUtils';
+import { filterByYear, getCurrentYear } from '../../utils/yearUtils';
 import './dashboard.css';
 
 const BRANCHES = ['Mallam', 'Kokrobitey', 'Langma', 'Diaspora'];
@@ -93,7 +95,8 @@ export default function StaffDashboard({ user, userRole, workspace, data, scoped
   const volunteers = useMemo(() => ({ total: slots.length, assigned: slots.filter((s) => s.status === 'Assigned').length }), [slots]);
   const audit = useMemo(() => getPendingAudit(data.transactions, user?.email), [data.transactions, user?.email]);
   const safety = useMemo(() => getSafetyStatus(data.members, scoped.attendance), [data.members, scoped.attendance]);
-  const branches = useMemo(() => buildBranchBreakdown(data.members, data.transactions, BRANCHES), [data.members, data.transactions]);
+  const year = getCurrentYear();
+  const branches = useMemo(() => buildBranchBreakdown(data.members, filterByYear(data.transactions, year), BRANCHES), [data.members, data.transactions, year]);
 
   const firstName = user?.name?.split(' ')[0] || (userRole === 'admin' ? 'Administrator' : null);
 
@@ -104,6 +107,8 @@ export default function StaffDashboard({ user, userRole, workspace, data, scoped
         context={WORKSPACE_LABELS[workspace] || workspace}
         actions={<QuickActions actions={ACTIONS} />}
       />
+
+      <RecapBanner />
 
       <ThisSundayStrip sunday={figures.sunday} volunteers={volunteers} loading={loading} />
 
@@ -160,7 +165,7 @@ export default function StaffDashboard({ user, userRole, workspace, data, scoped
         <div className="db-span-4"><BirthdaysCard birthdays={birthdays} loading={loading} /></div>
         <div className="db-span-4"><ActivityCard activities={activities} loading={loading} /></div>
         <div className="db-span-4"><AttentionCard audit={audit} safety={safety} /></div>
-        <div className="db-span-7"><BranchBreakdownCard branches={branches} /></div>
+        <div className="db-span-7"><BranchBreakdownCard branches={branches} year={year} /></div>
         <div className="db-span-5"><VolunteerRosterCard slots={slots} /></div>
       </div>
     </div>

@@ -1,0 +1,116 @@
+/* Year in review: full-screen story, page boards and dashboard banner.
+   Story colours are fixed (not themed): each card is one flat brand colour. */
+
+/* ---------- Story shell ---------- */
+.yr-story {
+  --focus-ring: var(--yr-ink);
+  --yr-bg: #0f0f14; --yr-ink: #ffffff; --yr-soft: #b4b4c0; --yr-line: rgba(255, 255, 255, 0.18); --yr-accent: #f2b33d;
+  position: relative; height: 100dvh; min-height: 0; display: flex; overflow: hidden;
+  background: var(--yr-bg); color: var(--yr-ink); transition: background-color 280ms var(--ease-out);
+}
+.yr-story[data-tone='royal'] { --yr-bg: #5b4bdb; --yr-soft: #e3dfff; --yr-line: rgba(255, 255, 255, 0.28); }
+.yr-story[data-tone='gold'] { --yr-bg: #f2b33d; --yr-ink: #0f0f14; --yr-soft: #3d2c05; --yr-line: rgba(15, 15, 20, 0.24); --yr-accent: #0f0f14; }
+.yr-story[data-tone='paper'] { --yr-bg: #f4f4f6; --yr-ink: #0f0f14; --yr-soft: #5c5c6b; --yr-line: #d4d4dc; --yr-accent: #5b4bdb; }
+
+.yr-progress { position: absolute; z-index: 3; top: max(14px, env(safe-area-inset-top)); left: 20px; right: 20px; display: flex; gap: 4px; }
+.yr-progress i { flex: 1; height: 3px; border-radius: 2px; background: var(--yr-line); }
+.yr-progress i[data-done] { background: var(--yr-ink); }
+
+.yr-icon { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.yr-close { position: absolute; z-index: 3; top: calc(max(14px, env(safe-area-inset-top)) + 10px); right: 10px; }
+
+/* Tap areas sit over the card; anything interactive on a card is lifted above
+   them. That only works while .yr-card makes no stacking context, so its
+   entrance animation must not fill forwards. */
+.yr-zone { position: absolute; z-index: 2; top: 0; bottom: 0; border: 0; padding: 0 16px; background: transparent; color: inherit; cursor: pointer; display: flex; align-items: center; -webkit-tap-highlight-color: transparent; }
+.yr-zone[data-side='back'] { left: 0; width: 32%; justify-content: flex-start; }
+.yr-zone[data-side='next'] { right: 0; width: 68%; justify-content: flex-end; }
+.yr-zone:disabled { pointer-events: none; }
+.yr-zone:disabled svg, .yr-zone svg { opacity: 0; }
+/* The zones cover the whole card, so their focus ring goes on the arrow. */
+.yr-zone:focus-visible { outline: none !important; }
+.yr-zone:focus-visible svg { opacity: 1; border-radius: 50%; outline: 2px solid var(--yr-ink); outline-offset: 2px; }
+@media (min-width: 900px) { .yr-zone:not(:disabled) svg { opacity: 0.75; } }
+
+.yr-stage { flex: 1; min-width: 0; overflow-y: auto; display: flex; padding: calc(max(14px, env(safe-area-inset-top)) + 64px) 24px max(28px, env(safe-area-inset-bottom)); }
+.yr-card { width: 100%; max-width: 760px; margin: auto; animation: yr-in 320ms var(--ease-out) backwards; }
+@keyframes yr-in { from { opacity: 0; transform: translateY(14px); } }
+
+/* ---------- Card type ---------- */
+.yr-label { margin: 0 0 10px; font-size: 17px; font-weight: 500; color: var(--yr-soft); }
+.yr-figure { margin: 0; font-size: clamp(84px, 26vw, 220px); font-weight: 700; line-height: 0.95; letter-spacing: -0.055em; font-variant-numeric: tabular-nums; overflow-wrap: break-word; }
+.yr-figure[data-long] { font-size: clamp(44px, 12.5vw, 104px); line-height: 1; letter-spacing: -0.045em; }
+.yr-card[data-card='months'] .yr-figure { font-size: clamp(58px, 17vw, 150px); }
+.yr-line { margin: 16px 0 0; max-width: 34ch; font-size: clamp(19px, 5vw, 26px); line-height: 1.35; font-weight: 500; letter-spacing: -0.01em; text-wrap: pretty; }
+.yr-line + .yr-line { margin-top: 10px; }
+.yr-hint { margin: 48px 0 0; font-size: 15px; color: var(--yr-soft); }
+
+.yr-rows { list-style: none; margin: 28px 0 0; padding: 0; }
+.yr-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; row-gap: 2px; padding: 14px 0; border-top: 1px solid var(--yr-line); }
+.yr-row-label { grid-column: 1 / -1; font-size: 15px; color: var(--yr-soft); }
+.yr-rows strong { font-size: clamp(20px, 5.6vw, 28px); font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
+.yr-row-note { align-self: end; font-size: 15px; color: var(--yr-soft); text-align: right; }
+
+/* ---------- Crowd: one dot per person ---------- */
+.yr-crowd { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 30px; }
+.yr-crowd i { width: 9px; height: 9px; border-radius: 50%; background: var(--yr-ink); animation: yr-dot 240ms var(--ease-out) both; }
+.yr-crowd i[data-visitor], .yr-key i[data-visitor] { background: var(--yr-accent); }
+@media (min-width: 900px) { .yr-crowd { gap: 7px; } .yr-crowd i { width: 12px; height: 12px; } }
+@keyframes yr-dot { from { opacity: 0; transform: scale(0); } }
+.yr-key { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 18px 0 0; font-size: 15px; color: var(--yr-soft); }
+.yr-key span { display: inline-flex; align-items: center; gap: 7px; }
+.yr-key i { width: 9px; height: 9px; border-radius: 50%; background: var(--yr-ink); }
+
+/* ---------- Months ---------- */
+.yr-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; margin-top: 34px; }
+.yr-month { display: grid; gap: 8px; text-align: center; font-size: 13px; color: var(--yr-soft); }
+.yr-month-track { height: clamp(120px, 26vh, 220px); display: flex; align-items: flex-end; border-bottom: 1px solid var(--yr-line); }
+.yr-month-track span { display: block; width: 100%; border-radius: 4px 4px 0 0; background: #b9b2ee; transform-origin: bottom; animation: yr-grow 520ms var(--ease-out) both; }
+.yr-month[data-best] { color: var(--yr-ink); font-weight: 650; }
+.yr-month[data-best] .yr-month-track span { background: var(--yr-accent); }
+@keyframes yr-grow { from { transform: scaleY(0); } }
+
+/* ---------- Champion ---------- */
+.yr-presence { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 32px; }
+.yr-presence i { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--yr-ink); }
+.yr-presence i[data-on] { background: var(--yr-ink); }
+
+/* ---------- Last card ---------- */
+.yr-end { position: relative; z-index: 3; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.yr-button { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: var(--radius-sm); border: 1px solid var(--yr-line); background: var(--yr-bg); color: inherit; font: inherit; font-size: 15px; font-weight: 550; cursor: pointer; }
+.yr-button[data-primary] { background: var(--yr-ink); border-color: var(--yr-ink); color: var(--yr-bg); }
+
+/* Short or landscape screens: smaller figures so each card still fits. */
+@media (max-height: 560px) {
+  .yr-figure { font-size: 72px; }
+  .yr-figure[data-long], .yr-card[data-card='months'] .yr-figure { font-size: 48px; }
+  .yr-rows { margin-top: 14px; }
+  .yr-rows li { padding: 8px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .yr-card, .yr-crowd i, .yr-month-track span { animation: none; }
+  .yr-story { transition: none; }
+}
+
+/* ---------- Page: who came most often ---------- */
+.yr-winner { display: grid; gap: 2px; padding: 16px 18px; border-radius: var(--radius-md); background: var(--color-gold-soft); color: var(--color-gold-text); font-size: 13.5px; }
+.yr-winner strong { font-size: 26px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.25; color: var(--text-primary); }
+.yr-boards { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 20px 28px; margin-top: 20px; color: var(--text-primary); }
+.yr-board h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+.yr-board ol { list-style: none; margin: 0; padding: 0; }
+.yr-board li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--border-color); font-size: 14px; }
+.yr-board li[data-first] { font-weight: 600; }
+.yr-rank { color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+.yr-name { overflow-wrap: anywhere; }
+.yr-count { font-variant-numeric: tabular-nums; }
+.yr-board-note { margin: 4px 0 0; font-size: 12.5px; color: var(--text-secondary); }
+
+/* ---------- Dashboard banner ---------- */
+.yr-banner { display: flex; align-items: center; gap: 18px; padding: 14px 20px; border-radius: var(--radius-md); background: #0f0f14; color: #ffffff; text-decoration: none; transition: background-color var(--duration-fast) ease; }
+.yr-banner:hover { background: #23232c; }
+.dark-theme .yr-banner { background: #23232c; }
+.dark-theme .yr-banner:hover { background: #2d2d38; }
+.yr-banner-year { font-size: 38px; font-weight: 700; letter-spacing: -0.05em; line-height: 1; color: #f2b33d; font-variant-numeric: tabular-nums; }
+.yr-banner-text { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 13.5px; color: #c9c9d3; }
+.yr-banner-text strong { font-size: 15px; font-weight: 600; color: #ffffff; }
+.yr-banner svg { flex-shrink: 0; }

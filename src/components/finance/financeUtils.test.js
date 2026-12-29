@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { validateBatchDeposit } from '../../utils/dualCustody';
 import {
-  evaluateBatch, filterTransactions, formatGHS, formatGHSCompact, getTxTypeMeta, isCustodyBatch, monthlySeries, percentChange, summarise,
+  evaluateBatch, filterTransactions, formatGHS, formatGHSCompact, getRangeLabel, getTxTypeMeta, isCustodyBatch, monthlySeries, percentChange, summarise, yearSeries,
 } from './financeUtils';
 
 const now = new Date('2026-12-20T12:00:00Z');
@@ -26,6 +26,32 @@ describe('financeUtils', () => {
     expect(summarise(tx)).toMatchObject({ income: 350, expense: 40, balance: 310, incomeCount: 2, expenseCount: 1 });
   });
 
+  it('starts each calendar year from zero and keeps past years intact', () => {
+    const ledger = [
+      ...tx,
+      { id: '5', type: 'contribution', amount: 70, category: 'Mallam', date: '2026-12-31T23:30:00Z' },
+      { id: '6', type: 'contribution', amount: 900, category: 'Mallam', date: '2027-01-01T00:00:00Z' },
+      { id: '7', type: 'contribution', amount: 5, category: 'Mallam' },
+    ];
+    expect(summarise(filterTransactions(ledger, { range: 'year:2027' })).income).toBe(900);
+    expect(summarise(filterTransactions(ledger, { range: 'year:2026' }))).toMatchObject({ income: 420, expense: 40 });
+    expect(summarise(filterTransactions(ledger, { range: 'year:2028' })).income).toBe(0);
+    expect(summarise(filterTransactions(ledger, { range: 'all' })).income).toBe(1325);
+  });
+
+  it('builds January to December buckets for one year', () => {
+    const series = yearSeries([...tx, { type: 'contribution', amount: 9, date: '2027-01-01T00:00:00Z' }], 2026);
+    expect(series).toHaveLength(12);
+    expect(series[0]).toMatchObject({ key: '2026-01', label: 'Jan', income: 0 });
+    expect(series[10].income).toBe(250);
+    expect(series[11]).toMatchObject({ income: 100, expense: 40, net: 60 });
+  });
+
+  it('labels periods', () => {
+    expect(getRangeLabel('year:2026')).toBe('2026');
+    expect(getRangeLabel('30d')).toBe('Last 30 days');
+  });
+
   it('builds monthly buckets oldest first', () => {
     const series = monthlySeries(tx, { months: 2, now });
     expect(series.map((b) => b.key)).toEqual(['2026-11', '2026-12']);
@@ -41,6 +67,8 @@ describe('financeUtils', () => {
     expect(formatGHS(99.999)).toBe('GHC 100');
     expect(formatGHSCompact(380)).toBe('GHC 380');
     expect(formatGHSCompact(81887.4)).toBe('GHC 81.9k');
+    expect(formatGHSCompact(333211)).toBe('GHC 333k');
+    expect(formatGHSCompact(999700)).toBe('GHC 1M');
     expect(formatGHSCompact(-2500000)).toBe('−GHC 2.5M');
   });
 
