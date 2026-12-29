@@ -286,7 +286,8 @@ export const buildRecentActivity = ({ members, transactions, events, limit = 7, 
 };
 
 /**
- * Member and giving totals per campus.
+ * Member and giving totals per campus. Ledger entries store their campus in
+ * `category`; older ones may use `branch`.
  * @param {object[]} members
  * @param {object[]} transactions
  * @param {string[]} branches
@@ -296,7 +297,8 @@ export const buildBranchBreakdown = (members, transactions, branches) => {
   const counts = Object.fromEntries(branches.map((b) => [b, { name: b, members: 0, giving: 0 }]));
   (members || []).forEach((m) => { if (counts[m.branch]) counts[m.branch].members += 1; });
   (transactions || []).forEach((t) => {
-    if (t.type === 'contribution' && counts[t.branch]) counts[t.branch].giving += Number(t.amount) || 0;
+    const campus = counts[t.branch] || counts[t.category];
+    if (t.type === 'contribution' && campus) campus.giving += Number(t.amount) || 0;
   });
   return branches.map((b) => counts[b]);
 };

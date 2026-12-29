@@ -10,9 +10,9 @@ const METRICS = [
 
 /**
  * Campus comparison as horizontal bars, switchable between member count and
- * total giving. One measure at a time keeps a single honest axis.
+ * giving in `year`. One measure at a time keeps a single honest axis.
  */
-export default function BranchBreakdownCard({ branches }) {
+export default function BranchBreakdownCard({ branches, year }) {
   const [metric, setMetric] = useState('members');
   const active = METRICS.find((m) => m.key === metric);
   const max = Math.max(1, ...branches.map((b) => b[metric]));
@@ -20,7 +20,7 @@ export default function BranchBreakdownCard({ branches }) {
   return (
     <Section
       title="Campuses"
-      description={`${active.label} by branch`}
+      description={metric === 'giving' && year ? `Giving by branch in ${year}` : `${active.label} by branch`}
       actions={(
         <div className="db-seg" role="group" aria-label="Measure">
           {METRICS.map((m) => (

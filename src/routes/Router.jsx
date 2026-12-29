@@ -23,6 +23,7 @@ const Settings = lazy(PAGE_IMPORTERS.Settings);
 const BibleStudies = lazy(PAGE_IMPORTERS.BibleStudies);
 const LiveBible = lazy(PAGE_IMPORTERS.LiveBible);
 const Graph = lazy(PAGE_IMPORTERS.Graph);
+const YearInReview = lazy(PAGE_IMPORTERS.YearInReview);
 const Login = lazy(PAGE_IMPORTERS.Login);
 const Developer = lazy(PAGE_IMPORTERS.Developer);
 const Maintenance = lazy(PAGE_IMPORTERS.Maintenance);
@@ -138,6 +139,7 @@ const AppRouter = () => (
       />
       <Route path="/quick-switch" element={staff(<QuickSwitch />)} />
       <Route path="/graph" element={staff(<Graph />)} />
+      <Route path="/year-in-review" element={staff(<YearInReview />)} />
     </Routes>
   </Suspense>
 );

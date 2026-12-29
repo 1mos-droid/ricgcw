@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { storage } from '../firebase';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { safeParseDate } from '../utils/dateUtils';
+import { getCurrentYear, listYears, rangeToYear, yearToRange } from '../utils/yearUtils';
 import PageHeader from '../components/page/PageHeader';
 import Toolbar from '../components/page/Toolbar';
 import Section from '../components/page/Section';
@@ -17,7 +18,7 @@ import TransactionsTable from '../components/finance/TransactionsTable';
 import TransactionDialog from '../components/finance/TransactionDialog';
 import CustodyQueue from '../components/finance/CustodyQueue';
 import {
-  BRANCHES, DATE_RANGES, evaluateBatch, filterTransactions, formatGHS, formatGHSCompact, isCustodyBatch, monthlySeries, percentChange, summarise,
+  BRANCHES, DATE_RANGES, evaluateBatch, filterTransactions, formatGHS, formatGHSCompact, getRangeLabel, isCustodyBatch, monthlySeries, percentChange, summarise, yearSeries,
 } from '../components/finance/financeUtils';
 import '../components/finance/finance.css';
 import {
@@ -50,7 +51,9 @@ const Financials = () => {
   const [openLogDialog, setOpenLogDialog] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(isBranchRestricted ? userBranch : null);
   const [editingTransaction, setEditingTransaction] = useState(null);
-  const [range, setRange] = useState('all');
+  // The ledger starts each 1 January from zero; past years stay in the period select.
+  const currentRange = yearToRange(getCurrentYear());
+  const [range, setRange] = useState(currentRange);
   const [fund, setFund] = useState('all');
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
@@ -178,12 +181,19 @@ const Financials = () => {
     [scopedTx, selectedLocation, activeTab, range, fund, deferredQuery],
   );
 
-  // Chart + trends follow branch/fund/search but always show both series over 6 months.
+  // Chart + trends follow branch/fund/search and always show both series: the
+  // whole of a past year, otherwise the last six months.
   const trendTx = useMemo(
     () => filterTransactions(scopedTx, { branch: selectedLocation, fund, query: deferredQuery }),
     [scopedTx, selectedLocation, fund, deferredQuery],
   );
-  const series = useMemo(() => monthlySeries(trendTx, { months: 6 }), [trendTx]);
+  const years = useMemo(() => listYears(scopedTx.map((t) => t.date)), [scopedTx]);
+  const pastYear = range !== currentRange ? rangeToYear(range) : null;
+  const rangeLabel = getRangeLabel(range);
+  const series = useMemo(
+    () => (pastYear ? yearSeries(trendTx, pastYear) : monthlySeries(trendTx, { months: 6 })),
+    [trendTx, pastYear],
+  );
 
   const stats = useMemo(() => summarise(filteredTx), [filteredTx]);
 
@@ -199,9 +209,16 @@ const Financials = () => {
   );
 
   const [thisMonth, lastMonth] = [series[series.length - 1], series[series.length - 2]];
-  const isFiltered = Boolean(query.trim()) || activeTab !== 'all' || range !== 'all' || fund !== 'all' || (!isBranchRestricted && selectedLocation);
+  // Inside a year, the tiles stay inside it: January is never measured against
+  // last December, and the sparklines start with the year.
+  const selectedYear = rangeToYear(range);
+  const inPeriod = (month) => !selectedYear || Boolean(month?.key.startsWith(String(selectedYear)));
+  const comparable = !pastYear && inPeriod(lastMonth);
+  const monthDelta = (key) => (comparable ? percentChange(thisMonth?.[key], lastMonth?.[key]) ?? undefined : undefined);
+  const spark = (key) => series.filter(inPeriod).map((m) => m[key]);
+  const isFiltered = Boolean(query.trim()) || activeTab !== 'all' || range !== currentRange || fund !== 'all' || (!isBranchRestricted && selectedLocation);
   const clearFilters = () => {
-    setQuery(''); setActiveTab('all'); setRange('all'); setFund('all');
+    setQuery(''); setActiveTab('all'); setRange(currentRange); setFund('all');
     if (!isBranchRestricted) setSelectedLocation(null);
   };
 
@@ -212,10 +229,10 @@ const Financials = () => {
       showNotification('Nothing to export for these filters.', 'info');
       return;
     }
-    const fileName = `financial_report_${new Date().toISOString().slice(0, 10)}`;
+    const fileName = `financial_report_${rangeLabel.replace(/\s+/g, '_')}_${new Date().toISOString().slice(0, 10)}`;
     try {
       const { exportFinancePdf, exportFinanceXlsx } = await import('../components/finance/exportFinance');
-      if (formatType === 'pdf') await exportFinancePdf(data, { scope: selectedLocation || 'All Branches', fileName });
+      if (formatType === 'pdf') await exportFinancePdf(data, { scope: `${selectedLocation || 'All Branches'}, ${rangeLabel}`, fileName });
       else await exportFinanceXlsx(data, { fileName });
       showNotification(`Financial report exported as ${formatType.toUpperCase()}`);
     } catch (err) {
@@ -237,6 +254,20 @@ const Financials = () => {
         meta={pendingCount > 0 && <StatusChip tone="warning" label={`${pendingCount} awaiting signature`} />}
         actions={(
           <>
+            <TextField
+              select
+              fullWidth={false}
+              size="small"
+              value={range}
+              onChange={(e) => setRange(e.target.value)}
+              slotProps={{ select: { SelectDisplayProps: { 'aria-label': 'Period' } } }}
+              sx={{ width: 'auto', minWidth: 140 }}
+            >
+              {years.map((y) => <MenuItem key={y} value={yearToRange(y)}>{y}</MenuItem>)}
+              {DATE_RANGES.map((r, i) => (
+                <MenuItem key={r.value} value={r.value} sx={i === 0 ? { borderTop: '1px solid var(--border-color)' } : undefined}>{r.label}</MenuItem>
+              ))}
+            </TextField>
             <Button variant="outlined" color="inherit" startIcon={<Download {...ICON} />} onClick={(e) => setExportAnchorEl(e.currentTarget)} aria-haspopup="menu">
               Export
             </Button>
@@ -264,10 +295,10 @@ const Financials = () => {
           icon={ArrowDownLeft}
           tone="success"
           loading={loading}
-          spark={series.map((m) => m.income)}
-          delta={percentChange(thisMonth?.income, lastMonth?.income) ?? undefined}
-          deltaLabel="this month"
-          footnote={`${stats.incomeCount} records`}
+          spark={spark('income')}
+          delta={monthDelta('income')}
+          deltaLabel={comparable ? 'this month' : undefined}
+          footnote={`${rangeLabel} · ${stats.incomeCount} records`}
         />
         <StatCard
           label="Expenses"
@@ -276,10 +307,10 @@ const Financials = () => {
           tone="danger"
           loading={loading}
           invertDelta
-          spark={series.map((m) => m.expense)}
-          delta={percentChange(thisMonth?.expense, lastMonth?.expense) ?? undefined}
-          deltaLabel="this month"
-          footnote={`${stats.expenseCount} records`}
+          spark={spark('expense')}
+          delta={monthDelta('expense')}
+          deltaLabel={comparable ? 'this month' : undefined}
+          footnote={`${rangeLabel} · ${stats.expenseCount} records`}
         />
         <StatCard
           label="Net"
@@ -287,8 +318,8 @@ const Financials = () => {
           icon={Scale}
           tone="brand"
           loading={loading}
-          spark={series.map((m) => m.net)}
-          footnote={range === 'all' ? 'All time, after filters' : DATE_RANGES.find((r) => r.value === range)?.label}
+          spark={spark('net')}
+          footnote={rangeLabel}
         />
         <StatCard
           label="Awaiting signatures"
@@ -304,7 +335,7 @@ const Financials = () => {
       {!loading && pendingCount > 0 && custody}
 
       <div className="fin-main" data-solo={sideCustody || loading ? undefined : 'true'}>
-        <Section title="Income vs expenses" description="Last six months">
+        <Section title="Income vs expenses" description={pastYear ? `January to December ${pastYear}` : 'Last six months'}>
           <Suspense fallback={<Skeleton variant="rounded" height={260} />}>
             <FinancialChart data={series} loading={loading} />
           </Suspense>
@@ -324,9 +355,6 @@ const Financials = () => {
               <ToggleButton value="income">Income</ToggleButton>
               <ToggleButton value="expense">Expenses</ToggleButton>
             </ToggleButtonGroup>
-            <TextField select size="small" value={range} onChange={(e) => setRange(e.target.value)} aria-label="Date range" sx={{ minWidth: 140 }}>
-              {DATE_RANGES.map((r) => <MenuItem key={r.value} value={r.value}>{r.label}</MenuItem>)}
-            </TextField>
             {funds.length > 0 && (
               <TextField select size="small" value={fund} onChange={(e) => setFund(e.target.value)} aria-label="Fund" sx={{ minWidth: 140 }}>
                 <MenuItem value="all">All funds</MenuItem>
@@ -352,7 +380,7 @@ const Financials = () => {
 
       <Section
         title="Transactions"
-        description={loading ? 'Loading…' : `${filteredTx.length} ${filteredTx.length === 1 ? 'record' : 'records'}${isBranchRestricted ? ` in ${userBranch}` : ''}`}
+        description={loading ? 'Loading…' : `${rangeLabel} · ${filteredTx.length} ${filteredTx.length === 1 ? 'record' : 'records'}${isBranchRestricted ? ` in ${userBranch}` : ''}`}
         padding="none"
       >
         <TransactionsTable
@@ -365,14 +393,14 @@ const Financials = () => {
               compact
               icon={Receipt}
               title="No transactions match"
-              description="Try a wider date range or clear the filters."
+              description="Try another period or clear the filters."
               action={<Button variant="outlined" color="inherit" onClick={clearFilters}>Clear filters</Button>}
             />
           ) : (
             <EmptyState
               icon={Receipt}
-              title="No transactions recorded"
-              description="Record income or an expense to start the ledger."
+              title={years.length > 1 ? `Nothing recorded in ${rangeLabel} yet` : 'No transactions recorded'}
+              description={years.length > 1 ? 'Each year starts fresh. Pick an earlier year at the top of the page to see its records.' : 'Record income or an expense to start the ledger.'}
               action={<Button variant="contained" startIcon={<Plus {...ICON} />} onClick={openNew}>Record transaction</Button>}
             />
           )}

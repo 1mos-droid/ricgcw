@@ -18,6 +18,7 @@ export const PAGE_IMPORTERS = {
   BibleStudies: () => import('../pages/BibleStudies'),
   LiveBible: () => import('../pages/LiveBible'),
   Graph: () => import('../pages/Graph'),
+  YearInReview: () => import('../pages/YearInReview'),
   Login: () => import('../pages/Login'),
   Developer: () => import('../pages/Developer'),
   Maintenance: () => import('../pages/Maintenance'),
@@ -44,6 +45,7 @@ const PATH_TO_PAGE = {
   '/bible-studies': 'BibleStudies',
   '/live-bible': 'LiveBible',
   '/graph': 'Graph',
+  '/year-in-review': 'YearInReview',
   '/developer': 'Developer',
   '/gallery': 'Gallery',
 };

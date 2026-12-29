@@ -4,7 +4,9 @@ import { CalendarCheck, Download, Printer } from 'lucide-react';
 import QRCode from 'react-qr-code';
 import { getAttendanceRecords, parseAttendanceRecordId } from '../../../services/attendanceService';
 import { safeParseDate } from '../../../utils/dateUtils';
+import { filterByYear, getCurrentYear, listYears } from '../../../utils/yearUtils';
 import EmptyState from '../../page/EmptyState';
+import YearSelect from '../../page/YearSelect';
 import { formatProfileDate } from './profileFormat';
 
 const ICON = { size: 16, strokeWidth: 1.75 };
@@ -57,6 +59,10 @@ export default function ProfileAttendance({ member }) {
     .map((record) => ({ id: record.id, date: recordDate(record), branch: record.branch || parseAttendanceRecordId(record.id)?.branch, service: record.serviceType || record.service }))
     .sort((a, b) => safeParseDate(b.date || 0) - safeParseDate(a.date || 0)), [records, member]);
 
+  const [year, setYear] = useState(() => getCurrentYear());
+  const years = useMemo(() => listYears(history.map((entry) => entry.date)), [history]);
+  const shown = useMemo(() => filterByYear(history, year), [history, year]);
+
   const last30 = history.filter((entry) => now - safeParseDate(entry.date || 0) <= 30 * 86400000).length;
   const qrValue = member.memberId || member.id;
 
@@ -75,21 +81,24 @@ export default function ProfileAttendance({ member }) {
       </section>
 
       <section>
-        <h3 className="mp-group-title">Attendance history</h3>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
+          <h3 className="mp-group-title" style={{ margin: 0 }}>Attendance history</h3>
+          <YearSelect years={years} value={year} onChange={setYear} allowAll />
+        </div>
         {records === null ? (
           <div className="mp-kpis">{[0, 1, 2].map((index) => <Skeleton key={index} variant="rounded" height={68} />)}</div>
         ) : (
           <>
             <div className="mp-kpis">
-              <div className="mp-kpi"><span>Services</span><strong>{history.length}</strong></div>
+              <div className="mp-kpi"><span>{year === 'all' ? 'Services' : `Services in ${year}`}</span><strong>{shown.length}</strong></div>
               <div className="mp-kpi"><span>Last 30 days</span><strong>{last30}</strong></div>
               <div className="mp-kpi"><span>Last seen</span><strong style={{ fontSize: 15 }}>{history[0] ? formatProfileDate(history[0].date) : '—'}</strong></div>
             </div>
-            {history.length === 0 ? (
-              <EmptyState compact icon={CalendarCheck} title={failed ? 'Attendance could not be loaded' : 'No check-ins yet'} description={failed ? 'Try again in a moment.' : 'Services this member attends will appear here.'} />
+            {shown.length === 0 ? (
+              <EmptyState compact icon={CalendarCheck} title={failed ? 'Attendance could not be loaded' : year === 'all' ? 'No check-ins yet' : `No check-ins in ${year}`} description={failed ? 'Try again in a moment.' : 'Services this member attends will appear here.'} />
             ) : (
               <ul className="mp-list" style={{ marginTop: 12 }}>
-                {history.slice(0, 20).map((entry) => (
+                {shown.slice(0, year === 'all' ? 20 : undefined).map((entry) => (
                   <li key={entry.id}>
                     <span className="mp-list-main">
                       <strong>{formatProfileDate(entry.date, 'EEEE, d MMM yyyy')}</strong>

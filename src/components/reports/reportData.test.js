@@ -40,6 +40,20 @@ describe('reportData', () => {
     expect(report.isEmpty).toBe(false);
   });
 
+  it('covers one calendar year at a time', () => {
+    const withNextYear = {
+      ...collections,
+      transactions: [...collections.transactions, { id: 't3', type: 'contribution', amount: 75, branch: 'Mallam', date: '2027-01-01T00:00:00Z' }],
+    };
+    const now = new Date('2027-01-04T12:00:00Z');
+    const fresh = buildReport(withNextYear, { type: 'general', branch: 'all', range: { preset: 'this_year' }, now });
+    expect(fresh.summary).toMatchObject({ income: 75, expenses: 0, services: 0 });
+    expect(fresh.bounds.label).toBe('2027');
+    const last = buildReport(withNextYear, { type: 'general', branch: 'all', range: { preset: 'year', year: 2026 }, now });
+    expect(last.summary).toMatchObject({ income: 500, expenses: 120, services: 2 });
+    expect(last.bounds.fileLabel).toBe('2026');
+  });
+
   it('reports empty when nothing matches', () => {
     const report = buildReport(collections, { type: 'financial', branch: 'Diaspora', range: { preset: 'all' } });
     expect(report.isEmpty).toBe(true);
