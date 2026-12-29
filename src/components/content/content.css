@@ -99,7 +99,7 @@
 .ct-masonry-skel { margin: 0 0 12px; break-inside: avoid; border-radius: var(--radius-md); }
 
 /* ---------- Lightbox ---------- */
-.ct-lightbox { position: fixed; inset: 0; display: flex; flex-direction: column; background: rgba(6, 6, 10, 0.94); color: #fff; outline: none; }
+.ct-lightbox { position: fixed; inset: 0; display: flex; flex-direction: column; background: rgba(6, 9, 7, 0.94); color: #fff; outline: none; }
 .ct-lightbox-bar { display: flex; align-items: center; gap: 8px; padding: calc(10px + env(safe-area-inset-top)) 12px 10px 20px; }
 .ct-lightbox-title { flex: 1; min-width: 0; font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ct-lightbox-count { font-family: var(--font-figures); font-size: 12.5px; color: rgba(255, 255, 255, 0.6); margin-right: 8px; }

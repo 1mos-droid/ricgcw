@@ -9,8 +9,8 @@
 import { safeParseDate } from '../../utils/dateUtils';
 import { flattenRecord, REPORT_TYPES } from './reportData';
 
-const ROYAL = [91, 75, 219];
-const INK = [15, 15, 20];
+const BRAND = [15, 107, 67];
+const INK = [16, 21, 18];
 const MUTED = [92, 92, 107];
 const money = (n) => `GHC ${Math.round(Number(n) || 0).toLocaleString()}`;
 const day = (d) => safeParseDate(d).toLocaleDateString();
@@ -55,14 +55,14 @@ export const exportPdf = async (report, { branchLabel, fileName }) => {
     autoTable(doc, {
       theme: 'grid',
       styles: { fontSize: 8, textColor: INK, lineColor: [230, 230, 235], lineWidth: 0.1 },
-      headStyles: { fillColor: ROYAL, textColor: 255, fontStyle: 'bold' },
+      headStyles: { fillColor: BRAND, textColor: 255, fontStyle: 'bold' },
       ...opts,
     });
     return doc.lastAutoTable.finalY + 12;
   };
 
   doc.setFontSize(20);
-  doc.setTextColor(...ROYAL);
+  doc.setTextColor(...BRAND);
   doc.text(`${typeTitle} report`, 14, 22);
   doc.setFontSize(10);
   doc.setTextColor(...MUTED);

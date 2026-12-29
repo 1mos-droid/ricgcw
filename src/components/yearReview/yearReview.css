@@ -4,13 +4,13 @@
 /* ---------- Story shell ---------- */
 .yr-story {
   --focus-ring: var(--yr-ink);
-  --yr-bg: #0f0f14; --yr-ink: #ffffff; --yr-soft: #b4b4c0; --yr-line: rgba(255, 255, 255, 0.18); --yr-accent: #f2b33d;
+  --yr-bg: #101512; --yr-ink: #ffffff; --yr-soft: #b3bcb6; --yr-line: rgba(255, 255, 255, 0.18); --yr-accent: #f2b33d;
   position: relative; height: 100dvh; min-height: 0; display: flex; overflow: hidden;
   background: var(--yr-bg); color: var(--yr-ink); transition: background-color 280ms var(--ease-out);
 }
-.yr-story[data-tone='royal'] { --yr-bg: #5b4bdb; --yr-soft: #e3dfff; --yr-line: rgba(255, 255, 255, 0.28); }
-.yr-story[data-tone='gold'] { --yr-bg: #f2b33d; --yr-ink: #0f0f14; --yr-soft: #3d2c05; --yr-line: rgba(15, 15, 20, 0.24); --yr-accent: #0f0f14; }
-.yr-story[data-tone='paper'] { --yr-bg: #f4f4f6; --yr-ink: #0f0f14; --yr-soft: #5c5c6b; --yr-line: #d4d4dc; --yr-accent: #5b4bdb; }
+.yr-story[data-tone='green'] { --yr-bg: #0f6b43; --yr-soft: #cfe5d9; --yr-line: rgba(255, 255, 255, 0.28); }
+.yr-story[data-tone='gold'] { --yr-bg: #f2b33d; --yr-ink: #101512; --yr-soft: #3d2c05; --yr-line: rgba(16, 21, 18, 0.24); --yr-accent: #101512; }
+.yr-story[data-tone='paper'] { --yr-bg: #f3f5f3; --yr-ink: #101512; --yr-soft: #57605a; --yr-line: #ced5d0; --yr-accent: #0f6b43; }
 
 .yr-progress { position: absolute; z-index: 3; top: max(14px, env(safe-area-inset-top)); left: 20px; right: 20px; display: flex; gap: 4px; }
 .yr-progress i { flex: 1; height: 3px; border-radius: 2px; background: var(--yr-line); }
@@ -65,7 +65,7 @@
 .yr-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; margin-top: 34px; }
 .yr-month { display: grid; gap: 8px; text-align: center; font-size: 13px; color: var(--yr-soft); }
 .yr-month-track { height: clamp(120px, 26vh, 220px); display: flex; align-items: flex-end; border-bottom: 1px solid var(--yr-line); }
-.yr-month-track span { display: block; width: 100%; border-radius: 4px 4px 0 0; background: #b9b2ee; transform-origin: bottom; animation: yr-grow 520ms var(--ease-out) both; }
+.yr-month-track span { display: block; width: 100%; border-radius: 4px 4px 0 0; background: #a9cdb9; transform-origin: bottom; animation: yr-grow 520ms var(--ease-out) both; }
 .yr-month[data-best] { color: var(--yr-ink); font-weight: 650; }
 .yr-month[data-best] .yr-month-track span { background: var(--yr-accent); }
 @keyframes yr-grow { from { transform: scaleY(0); } }
@@ -106,11 +106,11 @@
 .yr-board-note { margin: 4px 0 0; font-size: 12.5px; color: var(--text-secondary); }
 
 /* ---------- Dashboard banner ---------- */
-.yr-banner { display: flex; align-items: center; gap: 18px; padding: 14px 20px; border-radius: var(--radius-md); background: #0f0f14; color: #ffffff; text-decoration: none; transition: background-color var(--duration-fast) ease; }
-.yr-banner:hover { background: #23232c; }
-.dark-theme .yr-banner { background: #23232c; }
-.dark-theme .yr-banner:hover { background: #2d2d38; }
+.yr-banner { display: flex; align-items: center; gap: 18px; padding: 14px 20px; border-radius: var(--radius-md); background: #101512; color: #ffffff; text-decoration: none; transition: background-color var(--duration-fast) ease; }
+.yr-banner:hover { background: #222a25; }
+.dark-theme .yr-banner { background: #222a25; }
+.dark-theme .yr-banner:hover { background: #2c362f; }
 .yr-banner-year { font-size: 38px; font-weight: 700; letter-spacing: -0.05em; line-height: 1; color: #f2b33d; font-variant-numeric: tabular-nums; }
-.yr-banner-text { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 13.5px; color: #c9c9d3; }
+.yr-banner-text { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 13.5px; color: #c7cfc9; }
 .yr-banner-text strong { font-size: 15px; font-weight: 600; color: #ffffff; }
 .yr-banner svg { flex-shrink: 0; }

@@ -15,7 +15,7 @@ export const exportFinancePdf = async (data, { scope, fileName }) => {
 
   const doc = new JsPDF();
   doc.setFontSize(20);
-  doc.setTextColor(91, 75, 219);
+  doc.setTextColor(15, 107, 67);
   doc.text('FINANCIAL REPORT', 14, 20);
 
   doc.setFontSize(10);
@@ -55,7 +55,7 @@ export const exportFinancePdf = async (data, { scope, fileName }) => {
     ]),
     startY: doc.lastAutoTable.finalY + 20,
     theme: 'striped',
-    headStyles: { fillColor: [91, 75, 219] },
+    headStyles: { fillColor: [15, 107, 67] },
     styles: { fontSize: 8 },
   });
   doc.save(`${fileName}.pdf`);

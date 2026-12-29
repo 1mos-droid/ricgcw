@@ -46,7 +46,7 @@
 .vf-segment { display: inline-flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--bg-subtle); border: 1px solid var(--border-color); }
 .vf-segment button { height: 34px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .vf-segment button b { margin-left: 4px; font-family: var(--font-figures); font-weight: 500; color: var(--text-tertiary); }
-.vf-segment button[aria-pressed='true'] { background: var(--bg-canvas); color: var(--text-primary); box-shadow: 0 1px 2px rgba(15, 15, 20, 0.08); }
+.vf-segment button[aria-pressed='true'] { background: var(--bg-canvas); color: var(--text-primary); box-shadow: 0 1px 2px rgba(16, 21, 18, 0.08); }
 @media (pointer: coarse) { .vf-segment button { height: 40px; } }
 .vf-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 @media (min-width: 1000px) { .vf-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

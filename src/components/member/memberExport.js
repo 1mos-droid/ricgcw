@@ -23,7 +23,7 @@ export const exportMembers = async (members, formatType) => {
       body: members.map((m) => [m.memberId || 'N/A', m.name, m.email || 'N/A', m.phone || 'N/A', m.branch || 'Main', m.status || 'Active', joined(m) || 'N/A']),
       startY: 35,
       theme: 'grid',
-      headStyles: { fillColor: [91, 75, 219] },
+      headStyles: { fillColor: [15, 107, 67] },
     });
     pdf.save(`${fileName}.pdf`);
     return;
