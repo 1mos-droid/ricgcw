@@ -25,6 +25,17 @@ const toIsoDate = (value) => {
 };
 
 /**
+ * Index of the heading row: the first row with a name column. Our own exports
+ * have the church letterhead above it.
+ * @param {Array<Array>} rows - Sheet rows as arrays.
+ * @returns {number} 0 when no heading is found.
+ */
+export const findHeadingRow = (rows) => {
+  const index = (rows || []).slice(0, 20).findIndex((row) => (row || []).some((cell) => HEADINGS.name.includes(keyOf(cell))));
+  return Math.max(index, 0);
+};
+
+/**
  * Map raw spreadsheet rows (objects keyed by heading) to member payloads and
  * sort them into importable, duplicate and invalid rows.
  * @param {Array<object>} rawRows

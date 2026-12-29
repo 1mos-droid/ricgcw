@@ -4,6 +4,7 @@
  * @module components/yearReview/recapImage
  */
 
+import { downloadBlob, loadLogo } from '../../utils/brandAssets';
 import { formatGHS } from '../finance/financeUtils';
 import { formatNames, formatServiceDay, plural } from './yearReviewData';
 
@@ -41,7 +42,7 @@ export const getImageRows = ({ money, services, people }) => {
  * @returns {Promise<void>}
  */
 export const saveRecapImage = async (review) => {
-  await document.fonts?.ready;
+  const [logo] = await Promise.all([loadLogo(), document.fonts?.ready]);
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
@@ -50,6 +51,10 @@ export const saveRecapImage = async (review) => {
 
   ctx.fillStyle = '#101512';
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  if (logo) {
+    const size = 124;
+    ctx.drawImage(logo.image, WIDTH - PAD - size * logo.ratio, 48, size * logo.ratio, size);
+  }
   ctx.fillStyle = '#f2b33d';
   ctx.font = `500 34px ${FONT}`;
   ctx.fillText(place, PAD, 130);
@@ -79,10 +84,5 @@ export const saveRecapImage = async (review) => {
 
   const blob = await new Promise((resolve) => { canvas.toBlob(resolve, 'image/png'); });
   if (!blob) throw new Error('The browser could not create the image');
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `RICGCW_${review.year}_in_review.png`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  downloadBlob(blob, `RICGCW_${review.year}_in_review.png`);
 };

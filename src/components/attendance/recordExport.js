@@ -1,22 +1,18 @@
 import { format } from 'date-fns';
 import { getVisitorCounts } from '../../services/attendanceService';
+import { saveBrandedWorkbook } from '../../utils/brandedWorkbook';
 import { safeParseDate } from '../../utils/dateUtils';
 
-const csvCell = (value) => {
-  const text = String(value ?? '');
-  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-};
-
 /**
- * Builds a CSV of one service: present and absent members plus the
+ * Spreadsheet rows for one service: present and absent members plus the
  * anonymous visitor counts (never names).
  * @param {object} record - Attendance record.
  * @param {Array<object>} absent - Members not marked present.
- * @returns {string} CSV text.
+ * @returns {Array<Array<string|number>>}
  */
-export const buildRecordCsv = (record, absent) => {
+export const buildRecordRows = (record, absent) => {
   const visitors = getVisitorCounts(record);
-  const rows = [
+  return [
     ['Service', format(safeParseDate(record.date), 'yyyy-MM-dd'), record.branch || 'Main'],
     ['First-time visitors', visitors.firstTime],
     ['Returning visitors', visitors.returning],
@@ -25,20 +21,16 @@ export const buildRecordCsv = (record, absent) => {
     ...(record.attendees || []).filter(Boolean).map((m) => ['Present', m.name || 'Unknown', m.memberId || '']),
     ...absent.map((m) => ['Absent', m.name || 'Unknown', m.memberId || '']),
   ];
-  return rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
 };
 
 /**
- * Downloads the service CSV in the browser.
+ * Downloads the service report as an Excel file.
  * @param {object} record - Attendance record.
  * @param {Array<object>} absent - Members not marked present.
+ * @returns {Promise<void>}
  */
-export const downloadRecordCsv = (record, absent) => {
-  const blob = new Blob([`\uFEFF${buildRecordCsv(record, absent)}`], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `Attendance_${record.id || 'service'}.csv`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
+export const downloadRecordWorkbook = (record, absent) => saveBrandedWorkbook({
+  title: 'Attendance report',
+  sheets: [{ name: 'Attendance', rows: buildRecordRows(record, absent) }],
+  fileName: `Attendance_${record.id || 'service'}`,
+});

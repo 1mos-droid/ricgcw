@@ -3,6 +3,7 @@ import { Dialog } from '@mui/material';
 import { ChevronLeft, ChevronRight, ImageDown, RotateCcw, X } from 'lucide-react';
 import StoryCard from './StoryCard';
 import { getStoryCards } from './yearReviewData';
+import { LOGO_URL } from '../../utils/brandAssets';
 import './yearReview.css';
 
 /**
@@ -28,6 +29,7 @@ export default function YearStory({ review, onClose, onSaveImage }) {
         <div className="yr-progress" aria-hidden="true">
           {cards.map((c, i) => <i key={c.id} data-done={i <= index || undefined} />)}
         </div>
+        <img className="yr-logo" src={LOGO_URL} alt="RICGCW" data-large={index === 0 || undefined} />
         <button type="button" className="yr-icon yr-close" onClick={onClose} aria-label="Close recap"><X size={22} strokeWidth={2} /></button>
 
         <button type="button" className="yr-zone" data-side="back" onClick={() => go(-1)} disabled={index === 0} aria-label="Previous card">

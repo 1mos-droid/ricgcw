@@ -4,31 +4,20 @@ import { CalendarCheck, Download, Printer } from 'lucide-react';
 import QRCode from 'react-qr-code';
 import { getAttendanceRecords, parseAttendanceRecordId } from '../../../services/attendanceService';
 import { safeParseDate } from '../../../utils/dateUtils';
+import { saveQrImage } from '../../../utils/qrImage';
 import { filterByYear, getCurrentYear, listYears } from '../../../utils/yearUtils';
 import EmptyState from '../../page/EmptyState';
 import YearSelect from '../../page/YearSelect';
+import MemberIdCardPrint from './MemberIdCardPrint';
 import { formatProfileDate } from './profileFormat';
 
 const ICON = { size: 16, strokeWidth: 1.75 };
 
-const downloadQr = (name) => {
-  const svg = document.getElementById('MemberQRCode');
-  if (!svg) return;
-  const svgData = new XMLSerializer().serializeToString(svg);
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
-  const img = new Image();
-  img.onload = () => {
-    canvas.width = img.width;
-    canvas.height = img.height;
-    ctx.drawImage(img, 0, 0);
-    const link = document.createElement('a');
-    link.download = `${name}_QR.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
-  };
-  img.src = `data:image/svg+xml;base64,${btoa(svgData)}`;
-};
+const downloadQr = (member) => saveQrImage('MemberQRCode', {
+  title: member.name,
+  note: member.memberId || undefined,
+  fileName: `${member.name}_QR.png`,
+});
 
 const recordDate = (record) => record.date || parseAttendanceRecordId(record.id)?.day || record.createdAt;
 
@@ -41,6 +30,7 @@ const attendedBy = (record, member) => (record.attendees || []).some((attendee) 
 export default function ProfileAttendance({ member }) {
   const [records, setRecords] = useState(null);
   const [failed, setFailed] = useState(false);
+  const [printing, setPrinting] = useState(false);
 
   // Loaded only when this tab is opened, so browsing profiles stays cheap.
   useEffect(() => {
@@ -68,14 +58,15 @@ export default function ProfileAttendance({ member }) {
 
   return (
     <div className="mp-stack">
+      {printing && <MemberIdCardPrint member={member} qrValue={qrValue} onDone={() => setPrinting(false)} />}
       <section className="mp-id-card" aria-label="Check-in QR ID">
         <div className="mp-qr"><QRCode id="MemberQRCode" value={qrValue} size={120} level="H" /></div>
         <div>
           <h3>Check-in QR ID</h3>
           <p className="mp-muted">Scan at the welcome desk for instant check-in. Code: <span className="mp-mono">{member.memberId || 'ID pending'}</span></p>
           <div className="mp-id-actions">
-            <Button size="small" variant="outlined" startIcon={<Download {...ICON} />} onClick={() => downloadQr(member.name)}>Save image</Button>
-            <Button size="small" variant="outlined" startIcon={<Printer {...ICON} />} onClick={() => window.print()}>Print ID card</Button>
+            <Button size="small" variant="outlined" startIcon={<Download {...ICON} />} onClick={() => downloadQr(member)}>Save image</Button>
+            <Button size="small" variant="outlined" startIcon={<Printer {...ICON} />} onClick={() => setPrinting(true)}>Print ID card</Button>
           </div>
         </div>
       </section>
