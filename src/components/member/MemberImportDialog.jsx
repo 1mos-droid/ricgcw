@@ -3,7 +3,7 @@ import { Button, CircularProgress } from '@mui/material';
 import { FileSpreadsheet, Upload } from 'lucide-react';
 import ResponsiveDialog from '../page/ResponsiveDialog';
 import StatusChip from '../page/StatusChip';
-import { mapImportRows } from './memberImport';
+import { findHeadingRow, mapImportRows } from './memberImport';
 import './MemberProfile.css';
 
 /**
@@ -33,7 +33,8 @@ export default function MemberImportDialog({ open, onClose, existingNames, force
       const XLSX = await import('xlsx');
       const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
-      const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+      const headingRow = findHeadingRow(XLSX.utils.sheet_to_json(sheet, { header: 1, range: 0, blankrows: true }));
+      const rows = XLSX.utils.sheet_to_json(sheet, { defval: '', range: headingRow });
       setResult(mapImportRows(rows, { existingNames, forcedBranch }));
     } catch (err) {
       console.error('Member import parse error:', err);

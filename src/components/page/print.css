@@ -1,0 +1,23 @@
+/* Shared print pieces: the church header, and sheets that print on their own. */
+.print-header { display: flex; align-items: center; gap: 14px; padding-bottom: 12px; margin-bottom: 16px; border-bottom: 2px solid #0f6b43; }
+.print-header img { width: auto; height: 72px; }
+.print-header strong { display: block; font-size: 17px; font-weight: 650; }
+.print-header span { font-size: 12.5px; color: #57605a; }
+
+/* A .print-sheet is portalled to <body> only while printing; it replaces the page. */
+.print-sheet { display: none; }
+@media print {
+  body:has(> .print-sheet) > *:not(.print-sheet) { display: none !important; }
+  .print-sheet, .print-sheet * { visibility: visible !important; }
+  .print-sheet { display: block; background: #fff; color: #101512; font-family: var(--font-stack); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+
+.id-card { width: 86mm; border: 1px solid #ced5d0; border-radius: 4mm; padding: 5mm; box-sizing: border-box; break-inside: avoid; }
+.id-card .print-header { gap: 3mm; padding-bottom: 3mm; margin-bottom: 4mm; }
+.id-card .print-header img { height: 14mm; }
+.id-card .print-header strong { font-size: 11pt; line-height: 1.2; }
+.id-card .print-header span { font-size: 8pt; }
+.id-card-body { display: flex; align-items: center; gap: 5mm; }
+.id-card-body svg { width: 28mm; height: 28mm; flex-shrink: 0; }
+.id-card-body h1 { margin: 0 0 1mm; font-size: 13pt; line-height: 1.2; overflow-wrap: anywhere; }
+.id-card-body p { margin: 0; font-size: 9pt; line-height: 1.45; color: #57605a; }

@@ -21,7 +21,7 @@ const highlight = (text, query) => {
 };
 
 /**
- * Focused chapter view: continuous prose with Royal verse numbers. Tapping a
+ * Focused chapter view: continuous prose with Court green verse numbers. Tapping a
  * verse selects it for the notes action bar.
  */
 export default function VerseReader({

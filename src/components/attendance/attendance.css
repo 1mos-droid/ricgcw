@@ -114,7 +114,7 @@
 .att-segment button { height: 32px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--text-secondary);
   font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .att-segment button b { margin-left: 4px; font-family: var(--font-figures); font-weight: 500; color: var(--text-tertiary); }
-.att-segment button[aria-pressed='true'] { background: var(--bg-canvas); color: var(--text-primary); box-shadow: 0 1px 2px rgba(15, 15, 20, 0.08); }
+.att-segment button[aria-pressed='true'] { background: var(--bg-canvas); color: var(--text-primary); box-shadow: 0 1px 2px rgba(16, 21, 18, 0.08); }
 @media (pointer: coarse) { .att-segment button { height: 38px; } }
 @media (max-width: 599.95px) {
   .att-segment { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -31,7 +31,7 @@ Typical anatomy:
 </>
 ```
 
-Buttons come from MUI and are themed: `variant="contained"` = Royal primary
+Buttons come from MUI and are themed: `variant="contained"` = Court green primary
 (one per view), `variant="outlined"` = white secondary, `variant="text"` =
 ghost. 36px on desktop, 44px on touch automatically.
 
@@ -123,7 +123,7 @@ Bento layouts: put Sections/StatCards in a CSS grid, e.g.
 
 | prop | type | notes |
 |---|---|---|
-| `icon` | lucide component | Defaults to `Inbox`. Shown in a Royal-tinted tile. |
+| `icon` | lucide component | Defaults to `Inbox`. Shown in a green-tinted tile. |
 | `title` | node, required | Short, plain. |
 | `description` | node | One line. |
 | `action` | node | e.g. `<Button variant="contained">Add member</Button>`. |
@@ -241,6 +241,6 @@ CSS variables (light + dark aware): `--bg-canvas`, `--bg-subtle`, `--bg-hover`,
 `--color-primary-soft-text`, `--color-gold`, `--color-{success|warning|error|info}`
 (+ `-soft`, `-text`), `--chart-1..5`, `--font-mono`, `--radius-sm|md|lg`.
 Utility classes: `.mono` (Geist Mono tabular figures), `.shimmer`, `.visually-hidden`, `.kbd`.
-MUI palette: `primary` (Royal), `secondary` (neutral ink), `gold`, `success`,
+MUI palette: `primary` (Court green), `secondary` (neutral ink), `gold`, `success`,
 `warning`, `error`, `info`; each palette colour also has `.soft` / `.softText`.
 Chart series colours: `theme.palette.chart` (array of 5).

@@ -43,16 +43,19 @@ Reference quality bar: Linear, Vercel dashboard, Stripe dashboard, Arc. Modern,
 crisp, confident SaaS, with warmth through colour, not ornament.
 
 **Palette (tokens live in theme.jsx + CSS variables)**
-- Light: app background `#F4F4F6` (shell), content canvas `#FFFFFF`, borders
-  `#E6E6EB`, text `#0F0F14` / secondary `#5C5C6B` / tertiary `#8A8A99`.
-- Dark (first-class, not an afterthought): shell `#09090B`, canvas `#111114`,
-  raised `#18181C`, borders `#26262C`, text `#F5F5F7` / `#A1A1AE`.
-- Primary "Royal": `#5B4BDB` (hover `#4C3DC9`, subtle bg `#EFEDFF`, dark-mode
-  primary `#8B7DFF`, dark subtle `#1E1A3A`).
+- The owner rejected the original purple as looking like a generic template
+  (December 2026). Colours now come from the church logo. No purple, violet or
+  indigo anywhere, and greys lean green rather than blue.
+- Light: app background `#F3F5F3` (shell), content canvas `#FFFFFF`, borders
+  `#E3E7E3`, text `#101512` / secondary `#57605A` / tertiary `#848C87`.
+- Dark (first-class, not an afterthought): shell `#0A0D0B`, canvas `#111412`,
+  raised `#181C19`, borders `#272D29`, text `#F3F6F4` / `#A3ACA6`.
+- Primary "Court green": `#0F6B43` (hover `#0B5434`, subtle bg `#E6F1EA`, dark-mode
+  primary `#6DBB95`, dark subtle `#15291F`).
 - Accent "Gold" for highlights, badges and celebratory moments only: `#F2B33D`.
-- Semantic: success `#16A34A`, warning `#D97706`, danger `#DC2626`, info
-  `#2563EB`, each with a 10% tint background for chips.
-- Chart series: Royal, Gold, `#14B8A6`, `#F43F5E`, `#64748B`.
+- Semantic: success `#4A7F17`, warning `#D97706`, danger `#DC2626`, info
+  `#0C6E9F`, each with a 10% tint background for chips.
+- Chart series: Court green, Gold, `#1B86B8`, `#C2452F`, `#6B756F`.
 
 **Type**: `Geist` (Google Fonts) for everything, `Geist Mono` for figures,
 IDs and codes. No serif anywhere. Page title 26–30px/650, letter-spacing
@@ -71,8 +74,8 @@ centre raised primary action (Check-in), and a "More" sheet.
 
 **Components**: radius 8 (inputs/buttons), 12 (cards), 14 (canvas), 16
 (dialogs/sheets). Cards: 1px border, no shadow; hover lifts border colour
-only. Buttons: solid Royal primary, white-with-border secondary, ghost
-tertiary; 36px desktop / 44px touch. Inputs: 36–40px, subtle bg, Royal focus
+only. Buttons: solid Court green primary, white-with-border secondary, ghost
+tertiary; 36px desktop / 44px touch. Inputs: 36–40px, subtle bg, Court green focus
 ring. Chips: tinted pill with dot. Tables: no zebra, 44px rows, sticky
 header, row hover, avatar+name primary cell, kebab row actions; card list
 below md. Dialogs: centred 16px radius on desktop, bottom sheets on mobile.

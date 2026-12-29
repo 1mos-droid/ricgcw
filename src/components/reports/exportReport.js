@@ -6,12 +6,11 @@
  * @module components/reports/exportReport
  */
 
+import { saveBrandedWorkbook } from '../../utils/brandedWorkbook';
 import { safeParseDate } from '../../utils/dateUtils';
+import { addPdfFooters, addPdfLetterhead, PDF_BRAND as BRAND, PDF_INK as INK, PDF_MARGIN, PDF_MUTED as MUTED } from '../../utils/pdfLetterhead';
 import { flattenRecord, REPORT_TYPES } from './reportData';
 
-const ROYAL = [91, 75, 219];
-const INK = [15, 15, 20];
-const MUTED = [92, 92, 107];
 const money = (n) => `GHC ${Math.round(Number(n) || 0).toLocaleString()}`;
 const day = (d) => safeParseDate(d).toLocaleDateString();
 
@@ -32,7 +31,7 @@ const sectionTitle = (doc, text, y) => {
 };
 
 const ensureRoom = (doc, y, needed = 40) => {
-  if (y + needed > doc.internal.pageSize.getHeight() - 16) {
+  if (y + needed > doc.internal.pageSize.getHeight() - PDF_MARGIN.bottom) {
     doc.addPage();
     return 20;
   }
@@ -54,21 +53,18 @@ export const exportPdf = async (report, { branchLabel, fileName }) => {
   const table = (opts) => {
     autoTable(doc, {
       theme: 'grid',
-      styles: { fontSize: 8, textColor: INK, lineColor: [230, 230, 235], lineWidth: 0.1 },
-      headStyles: { fillColor: ROYAL, textColor: 255, fontStyle: 'bold' },
+      margin: PDF_MARGIN,
+      styles: { fontSize: 8, textColor: INK, lineColor: [227, 231, 227], lineWidth: 0.1 },
+      headStyles: { fillColor: BRAND, textColor: 255, fontStyle: 'bold' },
       ...opts,
     });
     return doc.lastAutoTable.finalY + 12;
   };
 
-  doc.setFontSize(20);
-  doc.setTextColor(...ROYAL);
-  doc.text(`${typeTitle} report`, 14, 22);
-  doc.setFontSize(10);
-  doc.setTextColor(...MUTED);
-  doc.text(`RICGCW Word Assembly · ${branchLabel} · ${report.bounds.label}`, 14, 29);
-  doc.text(`Generated ${new Date().toLocaleString()}`, 14, 34);
-  let y = 46;
+  let y = 6 + await addPdfLetterhead(doc, {
+    title: `${typeTitle} report`,
+    lines: [`${branchLabel} · ${report.bounds.label}`, `Generated ${new Date().toLocaleString()}`],
+  });
 
   if (report.sections.includes('financial') && report.financial.length > 0) {
     y = sectionTitle(doc, 'Financial statement', y);
@@ -94,7 +90,7 @@ export const exportPdf = async (report, { branchLabel, fileName }) => {
       }
       y = table({
         head: [['Date', 'Description', 'Branch', 'Amount']],
-        body: rows.map((t) => [day(t.date), t.description || t.category || '—', t.branch || '—', money(t.amount)]),
+        body: rows.map((t) => [day(t.date), t.description || '—', t.branch || t.category || '—', money(t.amount)]),
         startY: y,
       });
     });
@@ -124,7 +120,7 @@ export const exportPdf = async (report, { branchLabel, fileName }) => {
       head: [['Date', 'Branch', 'Checked in', 'First-time visitors', 'Returning visitors', 'Total']],
       body: report.attendanceRows.map((r) => [r.date, r.branch, r.checkedIn, r.firstTime, r.returning, r.total]),
       foot: [['Total', '', report.summary.checkedIn, visitors.firstTime, visitors.returning, report.summary.checkedIn + visitors.total]],
-      footStyles: { fillColor: [244, 244, 246], textColor: INK, fontStyle: 'bold' },
+      footStyles: { fillColor: [243, 245, 243], textColor: INK, fontStyle: 'bold' },
       startY: y + 3,
     });
   }
@@ -139,6 +135,7 @@ export const exportPdf = async (report, { branchLabel, fileName }) => {
     });
   }
 
+  await addPdfFooters(doc);
   doc.save(`${fileName}.pdf`);
 };
 
@@ -150,12 +147,8 @@ export const exportPdf = async (report, { branchLabel, fileName }) => {
  * @returns {Promise<void>}
  */
 export const exportXlsx = async (report, { fileName }) => {
-  const mod = await import('xlsx');
-  const XLSX = mod.utils ? mod : mod.default;
-  const workbook = XLSX.utils.book_new();
-  const add = (name, rows) => {
-    if (rows.length > 0) XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(rows), name);
-  };
+  const sheets = [];
+  const add = (name, rows) => { if (rows.length > 0) sheets.push({ name, rows }); };
   add('Financial', report.financial.map(flattenRecord));
   add('Members', report.members.map(flattenRecord));
   add('Attendance', report.attendanceRows.map((r) => ({
@@ -167,5 +160,6 @@ export const exportXlsx = async (report, { fileName }) => {
     Total: r.total,
   })));
   add('Events', report.events.map(flattenRecord));
-  XLSX.writeFile(workbook, `${fileName}.xlsx`);
+  const typeTitle = REPORT_TYPES.find((t) => t.id === report.type)?.title || 'General';
+  await saveBrandedWorkbook({ title: `${typeTitle} report, ${report.bounds.label}`, sheets, fileName });
 };

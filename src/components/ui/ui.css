@@ -69,7 +69,7 @@
   inset: 0;
   background: var(--bg-canvas);
   border-radius: 7px;
-  box-shadow: 0 1px 2px rgba(15, 15, 20, 0.08), 0 0 0 1px var(--border-color);
+  box-shadow: 0 1px 2px rgba(16, 21, 18, 0.08), 0 0 0 1px var(--border-color);
 }
 @media (pointer: coarse) {
   .ui-seg .MuiTab-root,

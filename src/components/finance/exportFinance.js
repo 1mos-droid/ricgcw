@@ -1,5 +1,7 @@
 import { format } from 'date-fns';
+import { saveBrandedWorkbook } from '../../utils/brandedWorkbook';
 import { safeParseDate } from '../../utils/dateUtils';
+import { addPdfFooters, addPdfLetterhead, PDF_BRAND, PDF_INK, PDF_MARGIN } from '../../utils/pdfLetterhead';
 
 /**
  * Exports the given ledger rows as a PDF report (summary + ledger table).
@@ -14,14 +16,10 @@ export const exportFinancePdf = async (data, { scope, fileName }) => {
   const autoTable = autoTableModule.default || autoTableModule.autoTable;
 
   const doc = new JsPDF();
-  doc.setFontSize(20);
-  doc.setTextColor(91, 75, 219);
-  doc.text('FINANCIAL REPORT', 14, 20);
-
-  doc.setFontSize(10);
-  doc.setTextColor(100);
-  doc.text(`Generated on ${new Date().toLocaleString()}`, 14, 28);
-  doc.text(`Scope: ${scope}`, 14, 34);
+  const startY = await addPdfLetterhead(doc, {
+    title: 'Financial report',
+    lines: [scope, `Generated ${new Date().toLocaleString()}`],
+  });
 
   const income = data.filter((t) => t.type === 'contribution');
   const expenses = data.filter((t) => t.type === 'expense');
@@ -35,13 +33,14 @@ export const exportFinancePdf = async (data, { scope, fileName }) => {
       ['Total Expenses', `GHC ${expenseTotal.toLocaleString()}`],
       ['Net Balance', `GHC ${(incomeTotal - expenseTotal).toLocaleString()}`],
     ],
-    startY: 40,
+    startY,
+    margin: PDF_MARGIN,
     theme: 'grid',
-    headStyles: { fillColor: [22, 163, 74] },
+    headStyles: { fillColor: PDF_BRAND },
   });
 
   doc.setFontSize(14);
-  doc.setTextColor(0);
+  doc.setTextColor(...PDF_INK);
   doc.text('Transaction Ledger', 14, doc.lastAutoTable.finalY + 15);
 
   autoTable(doc, {
@@ -54,10 +53,12 @@ export const exportFinancePdf = async (data, { scope, fileName }) => {
       `GHC ${Number(t.amount).toLocaleString()}`,
     ]),
     startY: doc.lastAutoTable.finalY + 20,
+    margin: PDF_MARGIN,
     theme: 'striped',
-    headStyles: { fillColor: [91, 75, 219] },
+    headStyles: { fillColor: PDF_BRAND },
     styles: { fontSize: 8 },
   });
+  await addPdfFooters(doc);
   doc.save(`${fileName}.pdf`);
 };
 
@@ -67,10 +68,8 @@ export const exportFinancePdf = async (data, { scope, fileName }) => {
  * @param {{ fileName: string }} options
  * @returns {Promise<void>}
  */
-export const exportFinanceXlsx = async (data, { fileName }) => {
-  const XLSX = await import('xlsx');
-  const worksheet = XLSX.utils.json_to_sheet(data);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'Transactions');
-  XLSX.writeFile(workbook, `${fileName}.xlsx`);
-};
+export const exportFinanceXlsx = (data, { fileName }) => saveBrandedWorkbook({
+  title: 'Financial report',
+  sheets: [{ name: 'Transactions', rows: data }],
+  fileName,
+});
