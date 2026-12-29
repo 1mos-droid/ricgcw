@@ -48,7 +48,7 @@ export const saveRecapImage = async (review) => {
   const ctx = canvas.getContext('2d');
   const place = review.branches.length === 1 ? `RICGCW Word Assembly, ${review.branches[0]}` : 'RICGCW Word Assembly';
 
-  ctx.fillStyle = '#0f0f14';
+  ctx.fillStyle = '#101512';
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
   ctx.fillStyle = '#f2b33d';
   ctx.font = `500 34px ${FONT}`;
@@ -56,22 +56,22 @@ export const saveRecapImage = async (review) => {
   ctx.fillStyle = '#ffffff';
   ctx.font = `700 330px ${FONT}`;
   ctx.fillText(String(review.year), PAD - 14, 430);
-  ctx.fillStyle = '#b4b4c0';
+  ctx.fillStyle = '#b3bcb6';
   ctx.font = `400 34px ${FONT}`;
   ctx.fillText(review.complete ? 'The year in review' : 'The year so far', PAD, 500);
 
   getImageRows(review).forEach((row, i) => {
     const y = 610 + i * 235;
-    ctx.fillStyle = '#34343f';
+    ctx.fillStyle = '#353d37';
     ctx.fillRect(PAD, y - 40, WIDTH - PAD * 2, 2);
-    ctx.fillStyle = '#b4b4c0';
+    ctx.fillStyle = '#b3bcb6';
     ctx.font = `400 32px ${FONT}`;
     ctx.fillText(row.label, PAD, y + 20);
     ctx.fillStyle = '#ffffff';
     fitText(ctx, row.value, 84);
     ctx.fillText(row.value, PAD, y + 108);
     if (row.note) {
-      ctx.fillStyle = '#b4b4c0';
+      ctx.fillStyle = '#b3bcb6';
       ctx.font = `400 30px ${FONT}`;
       ctx.fillText(row.note, PAD, y + 158);
     }

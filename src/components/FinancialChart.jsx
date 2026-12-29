@@ -3,9 +3,8 @@ import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'rec
 import { Skeleton, useTheme } from '@mui/material';
 import { ChartArea } from 'lucide-react';
 import EmptyState from './page/EmptyState';
+import { getChartColors } from './dashboard/charts/chartColors';
 import './finance/finance.css';
-
-const FALLBACK = ['#5B4BDB', '#F2B33D', '#14B8A6', '#F43F5E', '#64748B'];
 
 const money = (value) => `GHC ${Number(value || 0).toLocaleString()}`;
 const compact = (value) => (Math.abs(value) >= 1000 ? `${Math.round(value / 100) / 10}k` : String(value));
@@ -30,9 +29,8 @@ const ChartTooltip = ({ active, payload, label, colors }) => {
  */
 const FinancialChart = ({ data, loading, height = 260 }) => {
   const theme = useTheme();
-  const series = theme.palette.chart || FALLBACK;
-  const INCOME = series[0];
-  const EXPENSE = series[3];
+  // Green and gold: a green/red pair is hard to tell apart for colour-blind readers.
+  const [INCOME, EXPENSE] = getChartColors(theme.palette.mode).series;
 
   if (loading) return <Skeleton variant="rounded" height={height} sx={{ borderRadius: 'var(--radius-md)' }} />;
 
