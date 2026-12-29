@@ -6,6 +6,7 @@ import { format } from 'date-fns';
 import ResponsiveDialog from '../page/ResponsiveDialog';
 import WelcomeQrCard from '../visitors/WelcomeQrCard';
 import { safeParseDate } from '../../utils/dateUtils';
+import { saveQrImage } from '../../utils/qrImage';
 import './attendance.css';
 
 /** Public self check-in link for one service. */
@@ -19,27 +20,11 @@ const prettyDate = (date) => {
   }
 };
 
-const downloadServiceQRCode = (date) => {
-  const svg = document.getElementById('ServiceQRCode');
-  if (!svg) return;
-  const svgData = new XMLSerializer().serializeToString(svg);
-  const canvas = document.createElement('canvas');
-  const ctx = canvas.getContext('2d');
-  const img = new Image();
-  img.onload = () => {
-    const pad = 32;
-    canvas.width = img.width + pad * 2;
-    canvas.height = img.height + pad * 2;
-    ctx.fillStyle = '#FFFFFF';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(img, pad, pad);
-    const downloadLink = document.createElement('a');
-    downloadLink.download = `Service_QR_${date}.png`;
-    downloadLink.href = canvas.toDataURL('image/png');
-    downloadLink.click();
-  };
-  img.src = `data:image/svg+xml;base64,${btoa(svgData)}`;
-};
+const downloadServiceQRCode = (date, branch) => saveQrImage('ServiceQRCode', {
+  title: 'Scan to check in',
+  note: `${prettyDate(date)}, ${branch || 'all branches'}`,
+  fileName: `Service_QR_${date}.png`,
+});
 
 /** Large member self check-in QR for the selected service, with PNG download. */
 export const ServiceQrDialog = ({ open, onClose, date, branch }) => (
@@ -51,7 +36,7 @@ export const ServiceQrDialog = ({ open, onClose, date, branch }) => (
     actions={(
       <>
         <Button variant="outlined" onClick={onClose}>Close</Button>
-        <Button variant="contained" startIcon={<Download size={18} strokeWidth={1.75} />} onClick={() => downloadServiceQRCode(date)}>
+        <Button variant="contained" startIcon={<Download size={18} strokeWidth={1.75} />} onClick={() => downloadServiceQRCode(date, branch)}>
           Download PNG
         </Button>
       </>

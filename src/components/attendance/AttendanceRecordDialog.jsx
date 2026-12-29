@@ -4,11 +4,12 @@ import { Check, FileDown, Pencil, Printer, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import ResponsiveDialog from '../page/ResponsiveDialog';
 import EmptyState from '../page/EmptyState';
+import PrintHeader from '../page/PrintHeader';
 import UserAvatar from '../atoms/UserAvatar';
 import VisitorTally from '../visitors/VisitorTally';
 import { getVisitorCounts } from '../../services/attendanceService';
 import { safeParseDate } from '../../utils/dateUtils';
-import { downloadRecordCsv } from './recordExport';
+import { downloadRecordWorkbook } from './recordExport';
 import './attendance.css';
 
 const ICON = { size: 18, strokeWidth: 1.75 };
@@ -45,6 +46,7 @@ export const PrintableReport = ({ record, absent }) => {
   const visitors = getVisitorCounts(record);
   return (
     <div id="printable-report" className="att-print">
+      <PrintHeader />
       <h1>Attendance report</h1>
       <h2>
         {safeFormat(record.date, 'EEEE, MMMM do, yyyy')} · {record.branch || 'Main'} · First-time visitors {visitors.firstTime} · Returning visitors {visitors.returning}
@@ -65,7 +67,7 @@ export const PrintableReport = ({ record, absent }) => {
 
 /**
  * Service report for one attendance record: counts, present / absent lists,
- * and the edit, delete, print and CSV actions.
+ * and the edit, delete, print and Excel actions.
  *
  * @param {object} props
  * @param {object|null} props.record
@@ -107,6 +109,15 @@ const AttendanceRecordDialog = ({
 
   if (!record) return null;
 
+  const handleExport = async () => {
+    try {
+      await downloadRecordWorkbook(record, absent);
+    } catch (err) {
+      console.error('Attendance export error:', err);
+      onError('The attendance file could not be created. Please try again.');
+    }
+  };
+
   const actions = isEditing ? (
     <>
       <Button variant="outlined" onClick={onCancelEdit}>Cancel</Button>
@@ -119,7 +130,7 @@ const AttendanceRecordDialog = ({
       <Button color="error" variant="text" startIcon={<Trash2 {...ICON} />} onClick={onDelete} sx={{ mr: { sm: 'auto' } }}>
         Delete
       </Button>
-      <Button variant="outlined" startIcon={<FileDown {...ICON} />} onClick={() => downloadRecordCsv(record, absent)}>CSV</Button>
+      <Button variant="outlined" startIcon={<FileDown {...ICON} />} onClick={handleExport}>Excel</Button>
       <Button variant="outlined" startIcon={<Printer {...ICON} />} onClick={onPrint}>Print</Button>
       <Button variant="contained" startIcon={<Pencil {...ICON} />} onClick={onStartEdit}>Edit</Button>
     </>
