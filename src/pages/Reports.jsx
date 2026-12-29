@@ -5,6 +5,7 @@ import ReportControls from '../components/reports/ReportControls';
 import ReportPreview from '../components/reports/ReportPreview';
 import useReportSources from '../components/reports/useReportSources';
 import { buildReport } from '../components/reports/reportData';
+import { listYears } from '../utils/yearUtils';
 import '../components/reports/reports.css';
 
 /**
@@ -17,7 +18,7 @@ const Reports = () => {
 
   const [type, setType] = useState('general');
   const [branch, setBranch] = useState(isBranchRestricted ? userBranch : 'all');
-  const [range, setRange] = useState({ preset: 'all', month: now.getMonth(), year: now.getFullYear(), from: '', to: '' });
+  const [range, setRange] = useState({ preset: 'this_year', month: now.getMonth(), year: now.getFullYear(), from: '', to: '' });
   const [generating, setGenerating] = useState(false);
 
   const { sources, loading } = useReportSources(showNotification);
@@ -31,6 +32,11 @@ const Reports = () => {
     () => buildReport(sources, { type, branch: effectiveBranch, range }),
     [sources, type, effectiveBranch, range],
   );
+  const years = useMemo(() => listYears([
+    ...sources.transactions.map((t) => t.date),
+    ...sources.attendance.map((a) => a.date),
+    ...sources.members.map((m) => m.createdAt),
+  ]), [sources]);
   const branchLabel = effectiveBranch === 'all' ? 'All branches' : effectiveBranch;
 
   const handleExport = async (format) => {
@@ -66,6 +72,7 @@ const Reports = () => {
             branch={effectiveBranch}
             onBranch={setBranch}
             branchLocked={Boolean(isBranchRestricted)}
+            years={years}
           />
         </div>
         <ReportPreview report={report} loading={loading} generating={generating} onExport={handleExport} branchLabel={branchLabel} />
