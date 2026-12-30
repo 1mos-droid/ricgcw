@@ -48,19 +48,58 @@ A bespoke, high-performance digital headquarters for the **Redeemed Christian Ch
 
 ---
 
+## 🎬 Demo Videos
+
+Recorded with [Showrun](https://github.com/1mos-droid/showrun). Everyone shown is made up, and so are the figures. Click a preview to open the full video.
+
+### Sign in and look around
+Sign in, see the week at a glance on the dashboard, then find a member and open their profile.
+
+[![Signing in, the dashboard and a member's profile](demos/tour.webp)](demos/tour.mp4)
+
+### Take attendance
+Pick a branch, tap the people in the room and save. Past services stay on record.
+
+[![Marking members present and saving attendance](demos/attendance.webp)](demos/attendance.mp4)
+
+### Check in on a phone
+Members scan the code at the door and check themselves in.
+
+[![A member checking in on a phone](demos/check-in.webp)](demos/check-in.mp4)
+
+### Record an offering
+Record money in or out, then find the entry in the ledger. Deposits need two signatures.
+
+[![Recording an offering and finding it in the ledger](demos/finance.webp)](demos/finance.mp4)
+
+### Year in review
+The year's income, highest attendance and most regular members in each branch, played as a story.
+
+[![Playing the year in review](demos/year-in-review.webp)](demos/year-in-review.mp4)
+
+---
+
 ## 📸 Screenshots
 
-### 1. Intelligent Admin Dashboard
-Comparative analytics across campuses, child safety check-in statuses, pending dual-custody ledger deposits audit status, and active volunteer schedule assignments.
-![Intelligent Admin Dashboard](screenshots/2026-06-03_13-05.png)
+The same made-up church as in the videos.
 
-### 2. General Member Portal
-Confidential pastoral prayer request submissions, giving overview records, and fast digital offerings integration.
-![General Member Portal](screenshots/2026-06-03_13-08.png)
+### Dashboard
+![Dashboard with last Sunday's numbers, giving, attendance trend and upcoming events](screenshots/dashboard.webp)
 
-### 3. Member Onboarding QR
-On-demand QR code rendering for rapid database entry for new members.
-![Member Onboarding QR](screenshots/2026-06-03_13-08_1.png)
+### Member profile
+![A member's profile with their check-in code and attendance history](screenshots/member-profile.webp)
+
+### Attendance
+![Marking members present for a service at one branch](screenshots/attendance.webp)
+
+### Finance
+![Income, expenses and a deposit waiting for its second signature](screenshots/finance.webp)
+
+### Year in review
+![The year's totals and the people who came most often in each branch](screenshots/year-in-review.webp)
+
+### Self check-in on a phone
+<img src="screenshots/phone-check-in.webp" alt="Finding your name on the self check-in page" width="320">
 
 ---
 
