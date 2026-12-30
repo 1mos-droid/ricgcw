@@ -31,7 +31,7 @@ const Board = ({ title, ranked }) => {
 };
 
 /** Who came most often: everyone together first, then the top five per branch. */
-export default function TopAttendance({ people, serviceDays }) {
+export default function TopAttendance({ people }) {
   const { winners } = people.overall;
   return (
     <Section title="Came most often" description="Service days attended. Two services on one day count once.">
@@ -42,10 +42,11 @@ export default function TopAttendance({ people, serviceDays }) {
           <div className="yr-winner">
             <span>{people.byBranch.length > 1 ? 'All branches together' : people.byBranch[0].name}</span>
             <strong>{formatNames(winners)}</strong>
-            <span>{winners[0].count} of {plural(serviceDays, 'service day')}{winners.length > 1 ? ' each' : winners[0].branch && people.byBranch.length > 1 ? `, ${winners[0].branch}` : ''}</span>
+            <span>{winners[0].count} of {plural(people.serviceDays, 'service day')}{winners.length > 1 ? ' each' : winners[0].branch && people.byBranch.length > 1 ? `, ${winners[0].branch}` : ''}</span>
           </div>
           <div className="yr-boards">
             {people.byBranch.map((b) => <Board key={b.name} title={b.name} ranked={b.ranked} />)}
+            {people.noBranch.ranked.length > 0 && <Board title="No branch on profile" ranked={people.noBranch.ranked} />}
           </div>
         </>
       )}

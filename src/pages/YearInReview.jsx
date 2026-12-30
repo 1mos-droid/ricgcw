@@ -114,7 +114,7 @@ const YearInReview = () => {
 
           {loading ? <Skeleton variant="rounded" height={320} sx={{ borderRadius: 'var(--radius-md)' }} /> : (
             <>
-              <TopAttendance people={people} serviceDays={services.count} />
+              <TopAttendance people={people} />
               <Section title={review.branches.length > 1 ? 'By branch' : review.branches[0]} padding="none">
                 <DataList columns={BRANCH_COLUMNS} rows={branchRows} getRowId={(b) => b.name} ariaLabel="Results by branch" />
               </Section>

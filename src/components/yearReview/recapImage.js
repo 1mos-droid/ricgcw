@@ -32,7 +32,7 @@ export const getImageRows = ({ money, services, people }) => {
   return [
     { label: 'Total income', value: formatGHS(money.income) },
     services.best && { label: 'Highest attendance', value: services.best.total.toLocaleString(), note: formatServiceDay(services.best.day) },
-    winners.length > 0 && { label: 'Came most often', value: formatNames(winners), note: `${winners[0].count} of ${plural(services.count, 'service day')}` },
+    winners.length > 0 && { label: 'Came most often', value: formatNames(winners), note: `${winners[0].count} of ${plural(people.serviceDays, 'service day')}` },
   ].filter(Boolean);
 };
 

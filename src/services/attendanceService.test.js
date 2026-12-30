@@ -12,6 +12,7 @@ import {
   getVisitorTotals,
   adjustVisitorTally,
   recordAnonymousVisit,
+  saveAttendees,
 } from './attendanceService';
 import * as firestore from 'firebase/firestore';
 
@@ -62,6 +63,32 @@ describe('attendanceService', () => {
 
     it('accepts valid payload with date', () => {
       expect(validateAttendanceData({ date: '2026-09-21' }).valid).toBe(true);
+    });
+  });
+
+  describe('saveAttendees', () => {
+    const [ama, kofi, esi] = ['ama', 'kofi', 'esi'].map((id) => ({ id, name: id }));
+
+    it('keeps people who checked themselves in after the page was opened', async () => {
+      const tx = mockTransaction({ branch: 'Mallam', attendees: [ama, kofi, esi] });
+      // The page knew about Ama and Kofi; the usher unticked Kofi and never saw Esi.
+      const result = await saveAttendees('2026-01-04_Mallam', { branch: 'Mallam', attendees: [ama] }, ['ama', 'kofi']);
+      expect(result.success).toBe(true);
+      const [, saved, options] = tx.set.mock.calls[0];
+      expect(saved).toMatchObject({ attendees: [ama, esi], count: 2 });
+      expect(options).toEqual({ merge: true });
+    });
+
+    it('starts a record that does not exist yet', async () => {
+      const tx = mockTransaction(null);
+      await saveAttendees('2026-01-04_Mallam', { date: '2026-01-04T12:00:00.000Z', attendees: [ama] }, []);
+      expect(tx.set.mock.calls[0][1]).toMatchObject({ attendees: [ama], count: 1, serviceType: 'main' });
+      expect(tx.set.mock.calls[0][1].createdAt).toBeTruthy();
+    });
+
+    it('reports a failure instead of throwing', async () => {
+      firestore.runTransaction.mockRejectedValueOnce(new Error('offline'));
+      expect(await saveAttendees('2026-01-04_Mallam', { attendees: [ama] }, [])).toEqual({ success: false, error: 'offline' });
     });
   });
 

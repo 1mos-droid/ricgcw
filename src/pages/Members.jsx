@@ -6,7 +6,7 @@ import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { useWorkspace } from '../context/WorkspaceContext';
 import { safeParseDate } from '../utils/dateUtils';
-import { normalizeDirectoryText, sortMembersAlphabetically } from '../utils/memberDirectory';
+import { normalizeDirectoryText, sortMembersAlphabetically, nextMemberSequence } from '../utils/memberDirectory';
 import { createMember, deleteMember, getMembers, updateMember } from '../services/memberService';
 import PageHeader from '../components/page/PageHeader';
 import Section from '../components/page/Section';
@@ -146,7 +146,7 @@ const Members = () => {
     }
     try {
       setLoading(true);
-      const memberId = memberIdFor(newMember.branch, members.length + 1);
+      const memberId = memberIdFor(newMember.branch, nextMemberSequence(members));
       const result = await createMember({ ...newMember, memberId });
       if (!result.success) throw new Error(result.error);
       await fetchMembers(true);
@@ -163,8 +163,9 @@ const Members = () => {
 
   const handleImport = async (rows) => {
     let created = 0;
+    const first = nextMemberSequence(members);
     for (const row of rows) {
-      const result = await createMember({ ...row, memberId: memberIdFor(row.branch, members.length + created + 1) });
+      const result = await createMember({ ...row, memberId: memberIdFor(row.branch, first + created) });
       if (result.success) created += 1;
     }
     await fetchMembers(true);
