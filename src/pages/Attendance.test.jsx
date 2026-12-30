@@ -79,6 +79,13 @@ vi.mock('firebase/firestore', () => ({
     mockSetDoc(docRef.id, data, options);
     return Promise.resolve();
   }),
+  runTransaction: vi.fn((db, run) => run({
+    get: (ref) => {
+      const stored = mockAttendanceRecords.find((r) => r.id === ref.id);
+      return Promise.resolve({ exists: () => Boolean(stored), data: () => stored });
+    },
+    set: (ref, data, options) => mockSetDoc(ref.id, data, options),
+  })),
   writeBatch: vi.fn(() => ({
     update: vi.fn(),
     commit: vi.fn(() => Promise.resolve())
@@ -169,7 +176,11 @@ describe('Attendance Page Integration Checks', () => {
 
     // Wait for the firebase call
     await waitFor(() => {
-      expect(mockSetDoc).toHaveBeenCalled();
+      expect(mockSetDoc).toHaveBeenCalledWith(
+        expect.stringMatching(/^\d{4}-\d{2}-\d{2}_All$/),
+        expect.objectContaining({ attendees: [expect.objectContaining({ id: 'm1', name: 'Kwame Mensah' })], count: 1 }),
+        { merge: true },
+      );
     });
   }, 20000);
 });

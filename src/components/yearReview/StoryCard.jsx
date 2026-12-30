@@ -177,7 +177,7 @@ export default function StoryCard({ id, review }) {
     return (
       <Card label={single ? `Came most often in ${single}` : 'Came most often, all branches together'} long figure={formatNames(winners)}>
         <p className="yr-line">
-          {winners.length > 1 ? 'Each present' : 'Present'} on {winners[0].count} of {plural(services.count, 'service day')}
+          {winners.length > 1 ? 'Each present' : 'Present'} on {winners[0].count} of {plural(people.serviceDays, 'service day')}
           {winners.length === 1 && !single && winners[0].branch ? `, from ${winners[0].branch}` : ''}.
         </p>
         {winners.length === 1 && <Presence person={winners[0]} days={services.days} />}

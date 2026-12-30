@@ -8,6 +8,7 @@
 import { format } from 'date-fns';
 import { filterByYear, getCurrentYear, getRecordYear } from '../../utils/yearUtils';
 import { parseAttendanceRecordId } from '../../services/attendanceService';
+import { createAttendeeResolver } from '../../utils/attendeeCounts';
 import { getAttendanceDay, groupAttendanceByDay, isBirthdayEvent } from '../dashboard/dashboardMetrics';
 import { percentChange, summarise, yearSeries } from '../finance/financeUtils';
 import { BRANCHES, filterByBranch, normalizeBranch } from '../reports/reportData';
@@ -16,6 +17,9 @@ const canonicalBranch = (value) => {
   const wanted = normalizeBranch(value);
   return BRANCHES.find((name) => normalizeBranch(name) === wanted) || String(value || '').trim();
 };
+
+/** First of `values` that names a real branch; '' when none does. */
+const pickBranch = (...values) => values.map(canonicalBranch).find((name) => BRANCHES.includes(name)) || '';
 
 /** Highest of `items` by `valueOf`; the earliest wins a tie. Null when all are zero. */
 const highest = (items, valueOf) => items.reduce(
@@ -35,19 +39,14 @@ const withRanks = (sorted) => {
 /**
  * Ranks people by the number of service days they attended. Two campuses on
  * one day count once. A person belongs to the branch on their registry
- * profile; people no longer in the registry keep the name and branch stored
- * with their check-ins. Equal counts share a rank.
+ * profile, or failing that the one stored with their check-ins ('' when neither
+ * names a branch). Equal counts share a rank.
  * @param {object[]} records - Attendance records of the period.
  * @param {object[]} members - Member registry.
  * @returns {Array<{ id: string, name: string, branch: string, count: number, rank: number, days: string[] }>}
  */
 export const rankAttendees = (records, members) => {
-  const byId = new Map();
-  (members || []).forEach((m) => {
-    if (m.memberId) byId.set(String(m.memberId), m);
-  });
-  (members || []).forEach((m) => byId.set(String(m.id), m));
-
+  const resolve = createAttendeeResolver(members);
   const people = new Map();
   (records || []).forEach((record) => {
     const day = getAttendanceDay(record);
@@ -55,17 +54,19 @@ export const rankAttendees = (records, members) => {
     (record.attendees || []).forEach((attendee) => {
       const reference = attendee?.id || attendee?.memberId || attendee?.name;
       if (!reference) return;
-      const member = byId.get(String(attendee.id)) || byId.get(String(attendee.memberId));
+      const member = resolve(attendee);
       const id = String(member?.id || reference);
       if (!people.has(id)) {
         people.set(id, {
           id,
           name: member?.name || attendee.name || 'Unnamed member',
-          branch: canonicalBranch(member?.branch || attendee.branch || record.branch || parseAttendanceRecordId(record.id)?.branch),
+          branch: '',
           days: new Set(),
         });
       }
-      people.get(id).days.add(day);
+      const person = people.get(id);
+      person.branch ||= pickBranch(member?.branch, attendee.branch, record.branch, parseAttendanceRecordId(record.id)?.branch);
+      person.days.add(day);
     });
   });
 
@@ -106,8 +107,8 @@ export const buildYearReview = (sources, { year, branch = 'all', now = new Date(
   const transactions = filterByYear(ledger, year);
   const members = filterByBranch(sources.members, branch);
   const events = filterByYear(filterByBranch(sources.events, branch), year).filter((event) => !isBirthdayEvent(event));
-  const attendance = filterByBranch(sources.attendance, branch)
-    .filter((record) => getRecordYear(getAttendanceDay(record)) === year);
+  const allAttendance = (sources.attendance || []).filter((record) => getRecordYear(getAttendanceDay(record)) === year);
+  const attendance = filterByBranch(allAttendance, branch);
 
   // --- Money ---
   const totals = summarise(transactions);
@@ -124,9 +125,12 @@ export const buildYearReview = (sources, { year, branch = 'all', now = new Date(
     return { name, count: own.length, best: highest(own, (d) => d.total) };
   });
 
-  // --- People --- (a branch leader never sees visitors from another branch)
-  const everyone = rankAttendees(attendance, sources.members)
+  // --- People --- Counted over every record, because a branch's people are also
+  // checked in on "All" records and at other campuses. A branch leader then sees
+  // only their own people.
+  const everyone = rankAttendees(allAttendance, sources.members)
     .filter((person) => branch === 'all' || person.branch === branches[0]);
+  const serviceDays = new Set([...days.map((d) => d.day), ...everyone.flatMap((person) => person.days)]).size;
   const sumDays = (key) => days.reduce((sum, d) => sum + d[key], 0);
   return {
     year,
@@ -152,7 +156,9 @@ export const buildYearReview = (sources, { year, branch = 'all', now = new Date(
     },
     people: {
       overall: toBoard(everyone),
+      serviceDays,
       byBranch: branches.map((name) => ({ name, ...toBoard(everyone.filter((person) => person.branch === name)) })),
+      noBranch: toBoard(everyone.filter((person) => !person.branch)),
     },
     growth: {
       newMembers: filterByYear(members, year, (m) => m.createdAt).length,
@@ -160,7 +166,7 @@ export const buildYearReview = (sources, { year, branch = 'all', now = new Date(
       returning: sumDays('returning'),
       events: events.length,
     },
-    isEmpty: transactions.length === 0 && attendance.length === 0,
+    isEmpty: transactions.length === 0 && attendance.length === 0 && everyone.length === 0,
   };
 };
 

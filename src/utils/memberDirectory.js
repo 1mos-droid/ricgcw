@@ -34,3 +34,14 @@ export const groupMembersByLetter = (members = []) => {
   });
   return Array.from(groups, ([letter, entries]) => ({ letter, members: entries }));
 };
+
+/**
+ * Number for the next member code: one past the highest in use, so a new member
+ * never gets a code that someone else still holds after a deletion.
+ * @param {object[]} members - Whole registry.
+ * @returns {number}
+ */
+export const nextMemberSequence = (members = []) => 1 + members.reduce(
+  (top, member) => Math.max(top, Number(/^[A-Z](\d+)$/i.exec(String(member?.memberId || '').trim())?.[1]) || 0),
+  members.length,
+);

@@ -95,6 +95,28 @@ describe('buildYearReview', () => {
   });
 });
 
+describe('counting people fairly', () => {
+  const both = [
+    service('2026-02-01', 'All', ['kofi']),
+    service('2026-02-08', 'All', ['kofi']),
+    service('2026-02-08', 'Mallam', ['ama']),
+  ];
+  const review = (extra, options) => buildYearReview({ ...sources, attendance: both, ...extra }, { year: 2026, now, ...options });
+
+  it('gives a branch leader the same counts as the all-branches recap', () => {
+    const { people } = review({}, { branch: 'Mallam' });
+    expect(people.overall.winners).toMatchObject([{ name: 'Kofi', count: 2 }]);
+    expect(people.serviceDays).toBe(2);
+    expect(people.byBranch[0].ranked.map((p) => [p.name, p.count])).toEqual([['Kofi', 2], ['Ama', 1]]);
+  });
+
+  it('lists people without a branch instead of leaving them off every board', () => {
+    const { people } = review({ members: [{ id: 'kofi', name: 'Kofi' }, { id: 'ama', name: 'Ama', branch: 'Main' }] });
+    expect(people.noBranch.ranked).toMatchObject([{ name: 'Kofi', count: 2 }]);
+    expect(people.byBranch.find((b) => b.name === 'Mallam').ranked).toMatchObject([{ name: 'Ama', count: 1 }]);
+  });
+});
+
 describe('rankAttendees', () => {
   it('shares first place on a tie and keeps people who left the registry', () => {
     const records = [service('2026-01-04', 'Mallam', ['ama', 'gone']), service('2026-01-11', 'Mallam', ['ama', 'gone', 'kofi'])];

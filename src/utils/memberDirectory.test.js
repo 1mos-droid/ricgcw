@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getDirectoryName, getDirectoryLetter, normalizeDirectoryText, sortMembersAlphabetically, groupMembersByLetter } from './memberDirectory';
+import { getDirectoryName, getDirectoryLetter, normalizeDirectoryText, sortMembersAlphabetically, groupMembersByLetter, nextMemberSequence } from './memberDirectory';
 
 describe('member directory ordering', () => {
   it('sorts full display names case/accent-insensitively without changing input records', () => {
@@ -21,5 +21,14 @@ describe('member directory ordering', () => {
     expect(groups.map(({ letter, members }) => [letter, members.length])).toEqual([['A', 2], ['K', 1], ['#', 1]]);
     expect(getDirectoryName(sorted[3])).toBe('Unnamed member');
     expect(normalizeDirectoryText('  ÉRIC ')).toBe('eric');
+  });
+});
+
+describe('nextMemberSequence', () => {
+  it('never reuses a code that is still held after a deletion', () => {
+    // M002 was deleted: counting members would give 003 again.
+    expect(nextMemberSequence([{ memberId: 'M001' }, { memberId: 'K003' }])).toBe(4);
+    expect(nextMemberSequence([])).toBe(1);
+    expect(nextMemberSequence([{ memberId: 'OLD-20240001' }, {}])).toBe(3);
   });
 });

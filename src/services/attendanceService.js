@@ -193,6 +193,45 @@ export const updateAttendanceRecord = async (recordId, updateData) => {
 };
 
 /**
+ * Saves the attendee list edited on the Attendance page without losing anyone
+ * who checked in on their own phone after the page was opened: people on the
+ * stored record that the page had not seen are kept.
+ *
+ * @param {string} recordId - `{YYYY-MM-DD}_{branch}`.
+ * @param {Object} data - Record fields, including the edited `attendees`.
+ * @param {string[]} knownIds - Attendee ids the page had loaded for this record.
+ * @returns {Promise<ServiceResponse>} data: the saved fields.
+ */
+export const saveAttendees = async (recordId, data, knownIds) => {
+  try {
+    const recordRef = doc(db, ATTENDANCE_COLLECTION, recordId);
+    const known = new Set(knownIds);
+    const edited = new Set(data.attendees.map((attendee) => attendee.id));
+    const saved = await runTransaction(db, async (tx) => {
+      const snap = await tx.get(recordRef);
+      const stored = (snap.exists() && snap.data().attendees) || [];
+      const unseen = stored.filter((attendee) => attendee?.id && !known.has(attendee.id) && !edited.has(attendee.id));
+      const attendees = [...data.attendees, ...unseen];
+      const now = new Date().toISOString();
+      const payload = {
+        ...(snap.exists() ? {} : { serviceType: 'main', recordedBy: 'system', createdAt: now }),
+        ...data,
+        attendees,
+        count: attendees.length,
+        updatedAt: now,
+      };
+      Object.keys(payload).forEach((key) => payload[key] === undefined && delete payload[key]);
+      tx.set(recordRef, payload, { merge: true });
+      return payload;
+    });
+    return { success: true, data: { id: recordId, ...saved } };
+  } catch (err) {
+    console.error(`attendanceService.saveAttendees error for ${recordId}:`, err);
+    return { success: false, error: err.message || 'Failed to save attendance' };
+  }
+};
+
+/**
  * Deletes an attendance record by document ID.
  * 
  * @param {string} recordId 

@@ -102,7 +102,7 @@ const MemberDetailsDialog = ({ open, onClose, member, onEdit, onDelete, initialT
 
   const panel = {
     overview: <ProfileOverview member={member} />,
-    attendance: <ProfileAttendance member={member} />,
+    attendance: <ProfileAttendance member={member} directory={people} />,
     milestones: <ProfileMilestones member={member} />,
     family: <ProfileFamily member={member} directory={people} />,
     giving: <ProfileGiving member={member} />,
