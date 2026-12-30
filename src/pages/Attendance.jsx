@@ -9,8 +9,7 @@ import { getMembers } from '../services/memberService';
 import {
   buildAttendanceRecordId,
   getAttendanceRecords,
-  recordAttendance,
-  updateAttendanceRecord,
+  saveAttendees,
   deleteAttendanceRecord,
 } from '../services/attendanceService';
 import { safeParseDate } from '../utils/dateUtils';
@@ -234,10 +233,9 @@ const Attendance = () => {
         date: recordDate.toISOString(),
         attendees: attendeesList,
         branch: serviceBranch,
-        createdAt: new Date().toISOString(),
       };
 
-      const res = await recordAttendance({ id: currentRecordId, ...recordData });
+      const res = await saveAttendees(currentRecordId, recordData, savedIds);
 
       if (!res.success) {
         showNotification(res.error || 'Failed to save attendance.', 'error');
@@ -272,9 +270,7 @@ const Attendance = () => {
     const attendeesList = members.filter((m) => m && m.id && editedAttendees.has(m.id));
 
     try {
-      const updatedRecord = { ...selectedRecord, attendees: attendeesList };
-      const { id, ...dataToSave } = updatedRecord;
-      const res = await updateAttendanceRecord(id, dataToSave);
+      const res = await saveAttendees(selectedRecord.id, { attendees: attendeesList }, attendeeIds(selectedRecord));
 
       if (!res.success) {
         showNotification(res.error || 'Failed to update attendance.', 'error');
@@ -284,7 +280,7 @@ const Attendance = () => {
       await fetchData();
       showNotification('Attendance updated successfully!', 'success');
       setIsEditing(false);
-      setSelectedRecord(updatedRecord);
+      setSelectedRecord({ ...selectedRecord, attendees: res.data.attendees });
     } catch (err) {
       console.error('Update Attendance Error:', err);
       showNotification('Failed to update attendance.', 'error');

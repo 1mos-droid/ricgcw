@@ -3,6 +3,7 @@ import { Button, Skeleton } from '@mui/material';
 import { CalendarCheck, Download, Printer } from 'lucide-react';
 import QRCode from 'react-qr-code';
 import { getAttendanceRecords, parseAttendanceRecordId } from '../../../services/attendanceService';
+import { getMemberServiceDays } from '../../../utils/attendeeCounts';
 import { safeParseDate } from '../../../utils/dateUtils';
 import { saveQrImage } from '../../../utils/qrImage';
 import { filterByYear, getCurrentYear, listYears } from '../../../utils/yearUtils';
@@ -11,6 +12,7 @@ import YearSelect from '../../page/YearSelect';
 import MemberIdCardPrint from './MemberIdCardPrint';
 import { formatProfileDate } from './profileFormat';
 
+const NO_ONE = [];
 const ICON = { size: 16, strokeWidth: 1.75 };
 
 const downloadQr = (member) => saveQrImage('MemberQRCode', {
@@ -19,15 +21,16 @@ const downloadQr = (member) => saveQrImage('MemberQRCode', {
   fileName: `${member.name}_QR.png`,
 });
 
-const recordDate = (record) => record.date || parseAttendanceRecordId(record.id)?.day || record.createdAt;
+/** One list row per service day, naming the branches it was recorded at. */
+const toEntry = ({ day, records }) => ({
+  day,
+  // Midday, so the date reads the same in every time zone.
+  date: `${day}T12:00:00`,
+  places: [...new Set(records.map((r) => r.branch || parseAttendanceRecordId(r.id)?.branch).filter((name) => name && name !== 'All'))],
+});
 
-const attendedBy = (record, member) => (record.attendees || []).some((attendee) => attendee && (
-  (attendee.id && attendee.id === member.id)
-  || (attendee.memberId && (attendee.memberId === member.id || (member.memberId && attendee.memberId === member.memberId)))
-));
-
-/** Check-in QR ID and the services this member has been recorded at. */
-export default function ProfileAttendance({ member }) {
+/** Check-in QR ID and the days this member was recorded at a service. */
+export default function ProfileAttendance({ member, directory = NO_ONE }) {
   const [records, setRecords] = useState(null);
   const [failed, setFailed] = useState(false);
   const [printing, setPrinting] = useState(false);
@@ -44,16 +47,13 @@ export default function ProfileAttendance({ member }) {
   }, []);
 
   const [now] = useState(() => Date.now());
-  const history = useMemo(() => (records || [])
-    .filter((record) => attendedBy(record, member))
-    .map((record) => ({ id: record.id, date: recordDate(record), branch: record.branch || parseAttendanceRecordId(record.id)?.branch, service: record.serviceType || record.service }))
-    .sort((a, b) => safeParseDate(b.date || 0) - safeParseDate(a.date || 0)), [records, member]);
+  const history = useMemo(() => getMemberServiceDays(records, member, directory).map(toEntry), [records, member, directory]);
 
   const [year, setYear] = useState(() => getCurrentYear());
-  const years = useMemo(() => listYears(history.map((entry) => entry.date)), [history]);
-  const shown = useMemo(() => filterByYear(history, year), [history, year]);
+  const years = useMemo(() => listYears(history.map((entry) => entry.day)), [history]);
+  const shown = useMemo(() => filterByYear(history, year, (entry) => entry.day), [history, year]);
 
-  const last30 = history.filter((entry) => now - safeParseDate(entry.date || 0) <= 30 * 86400000).length;
+  const last30 = history.filter((entry) => now - safeParseDate(entry.date) <= 30 * 86400000).length;
   const qrValue = member.memberId || member.id;
 
   return (
@@ -81,7 +81,7 @@ export default function ProfileAttendance({ member }) {
         ) : (
           <>
             <div className="mp-kpis">
-              <div className="mp-kpi"><span>{year === 'all' ? 'Services' : `Services in ${year}`}</span><strong>{shown.length}</strong></div>
+              <div className="mp-kpi"><span>{year === 'all' ? 'Service days' : `Service days in ${year}`}</span><strong>{shown.length}</strong></div>
               <div className="mp-kpi"><span>Last 30 days</span><strong>{last30}</strong></div>
               <div className="mp-kpi"><span>Last seen</span><strong style={{ fontSize: 15 }}>{history[0] ? formatProfileDate(history[0].date) : '—'}</strong></div>
             </div>
@@ -90,10 +90,10 @@ export default function ProfileAttendance({ member }) {
             ) : (
               <ul className="mp-list" style={{ marginTop: 12 }}>
                 {shown.slice(0, year === 'all' ? 20 : undefined).map((entry) => (
-                  <li key={entry.id}>
+                  <li key={entry.day}>
                     <span className="mp-list-main">
                       <strong>{formatProfileDate(entry.date, 'EEEE, d MMM yyyy')}</strong>
-                      <span>{[entry.branch, entry.service].filter(Boolean).join(' · ') || 'Service'}</span>
+                      <span>{entry.places.join(' · ') || 'Service'}</span>
                     </span>
                     <CalendarCheck {...ICON} color="var(--color-success)" aria-hidden="true" />
                   </li>
